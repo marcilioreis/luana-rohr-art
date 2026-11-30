@@ -53,6 +53,16 @@ export default function PixPayment({ order }: { order: Order }) {
         <p className="text-muted-foreground">
           Pedido <strong>{order.orderNumber}</strong> — aguardando pagamento.
         </p>
+        <p
+          className="mt-2 inline-flex items-center gap-2 rounded-full bg-accent/50 px-3 py-1 text-xs text-muted-foreground"
+          data-testid="awaiting-confirmation"
+        >
+          <span className="relative flex h-2 w-2">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+          </span>
+          Esta página confirma sozinha — normalmente em até 24h.
+        </p>
       </div>
 
       <Card>
@@ -109,7 +119,8 @@ export default function PixPayment({ order }: { order: Order }) {
               <li>Cole o código ou escaneie o QR code acima.</li>
               <li>Confirme o valor de {formatBRL(order.total)} e finalize.</li>
               <li>
-                Assim que confirmarmos o pagamento, seu pedido será preparado.
+                Assim que confirmarmos o pagamento (em até 24h), seu pedido será
+                preparado e você será avisada por e-mail.
               </li>
             </ol>
           </div>

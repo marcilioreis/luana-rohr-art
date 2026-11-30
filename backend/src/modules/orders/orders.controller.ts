@@ -10,6 +10,7 @@ import { storage } from '../../shared/storage/storage.js';
 import { db } from '../../shared/db/index.js';
 import { auditLogs } from '../../shared/db/schema/audit.js';
 import { quoteShipping, getRegionForUf } from '../../shared/shipping/shipping.js';
+import { sendOrderConfirmationEmail } from '../../shared/email/order-confirmation.js';
 
 const getNumericId = (param: string | string[]): number => {
   const id = Array.isArray(param) ? param[0] : param;
@@ -44,6 +45,10 @@ export const createOrder = async (req: Request, res: Response) => {
       } catch (auditError) {
         console.error('Audit log (order.create) error:', auditError);
       }
+
+      // Confirmação por e-mail (best-effort, não bloqueia nem quebra o checkout):
+      // inclui o PIX e, para convidado, o link de rastreio do pedido.
+      await sendOrderConfirmationEmail(order);
     }
   } catch (error: unknown) {
     console.error('Create order error:', error);

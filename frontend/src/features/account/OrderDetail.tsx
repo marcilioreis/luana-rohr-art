@@ -8,11 +8,21 @@ import PageLoader from "@/components/common/PageLoader";
 import { formatBRL, formatDateTime } from "@/utils/format";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Copy } from "lucide-react";
+import { Copy, CheckCircle2 } from "lucide-react";
 
 export default function OrderDetail() {
   const { id } = useParams<{ id: string }>();
-  const { data: order, isLoading, isError } = useGetOrderQuery(Number(id));
+  // Polling: a tela reflete a confirmação do admin sozinha. `skipPollingIfUnfocused`
+  // evita requisições em abas em segundo plano; após o pagamento os GETs são
+  // idempotentes (o status não muda mais).
+  const {
+    data: order,
+    isLoading,
+    isError,
+  } = useGetOrderQuery(Number(id), {
+    pollingInterval: 15000,
+    skipPollingIfUnfocused: true,
+  });
 
   if (isLoading) {
     return <PageLoader label="Carregando o pedido…" />;
@@ -52,6 +62,21 @@ export default function OrderDetail() {
       <p className="text-sm text-muted-foreground">
         Feito em {formatDateTime(order.createdAt)}
       </p>
+
+      {order.status === "pago" && (
+        <div
+          className="mt-4 flex items-center gap-3 rounded-lg border border-primary/40 bg-primary/5 p-4"
+          data-testid="payment-confirmed"
+        >
+          <CheckCircle2 className="h-6 w-6 shrink-0 text-primary" />
+          <div>
+            <p className="font-medium">Pagamento confirmado!</p>
+            <p className="text-sm text-muted-foreground">
+              Recebemos seu pagamento — já estamos preparando seu pedido.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* PIX pendente */}
       {order.status === "aguardando_pagamento" && order.pixPayload && (
