@@ -2,8 +2,17 @@ import app from './app.js';
 import { startExportWorker } from './shared/queue/export.worker.js';
 import { redis } from './shared/redis/index.js';
 import { exportQueue } from './shared/queue/export.queue.js';
+import { assertPixConfigured } from './shared/pix/pix.js';
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
+
+// Fail-fast: em produção, não sobe com a chave PIX ausente/fake (único meio de pagamento).
+try {
+  assertPixConfigured();
+} catch (error) {
+  console.error('❌', error instanceof Error ? error.message : error);
+  process.exit(1);
+}
 
 // Inicia o worker do Bull com tratamento de erro
 try {

@@ -96,14 +96,45 @@ export const buildPixPayload = (params: PixPayloadParams): string => {
   return payloadWithoutCrc + crc16(payloadWithoutCrc);
 };
 
+// Chave PIX "fake" usada só como fallback em dev. Em produção, usar esta chave
+// faria o cliente pagar para o lugar errado — por isso o guard de boot abaixo.
+export const FALLBACK_PIX_KEY = 'luana.rohr.art@example.com';
+
 /**
  * Lê a chave/recebedor do ambiente e monta o payload para um pedido.
  */
 export const buildOrderPix = (amount: number, txid?: string): string =>
   buildPixPayload({
-    pixKey: process.env.PIX_KEY || 'luana.rohr.art@example.com',
+    pixKey: process.env.PIX_KEY || FALLBACK_PIX_KEY,
     merchantName: process.env.PIX_MERCHANT_NAME || 'LUANA ROHR ART',
     merchantCity: process.env.PIX_MERCHANT_CITY || 'SAO PAULO',
     amount,
     txid,
   });
+
+/**
+ * Guard de boot: em produção, aborta o start se a chave PIX não estiver
+ * configurada ou ainda for a chave fake de exemplo. Como o PIX é o único
+ * caminho de pagamento da loja, subir com a chave default faria todos os
+ * pedidos gerarem um "copia e cola" apontando para o recebedor errado.
+ * Em dev/test apenas emite um aviso e segue com o fallback.
+ */
+export const assertPixConfigured = (): void => {
+  const key = process.env.PIX_KEY;
+  const isMissingOrFake = !key || key.trim() === '' || key.trim() === FALLBACK_PIX_KEY;
+
+  if (!isMissingOrFake) return;
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'PIX_KEY não configurada (ou ainda é a chave de exemplo). ' +
+        'Defina PIX_KEY com a chave DICT real do recebedor antes de subir em produção — ' +
+        'o PIX é o único meio de pagamento da loja.'
+    );
+  }
+
+  console.warn(
+    '⚠️  PIX_KEY ausente ou igual ao default de exemplo; usando chave fake (apenas dev). ' +
+      'Nenhum pagamento real será recebido.'
+  );
+};
