@@ -1,10 +1,9 @@
 # Jornada de compra — diagnóstico e redesenho (carrinho → PIX)
 
-> **Status (2026-11-30):** **Atos 2 e 3 implementados** (commits `a7d0020` e `b8b33ef`). Falta o
-> **Ato 1** (refinos do carrinho). Registra o diagnóstico de conversão da jornada, as decisões de
-> redesenho e um plano de execução por atos. Complementa o `HANDOVER.md` (estado do projeto) e o
-> `CLAUDE.md` (arquitetura). Escopo: **do carrinho ao PIX** — `CartDrawer` → `CheckoutPage` →
-> `PixPayment`.
+> **Status (2026-11-30):** **Redesenho concluído** — Atos 1, 2 e 3 implementados (`adab9ba`,
+> `a7d0020`, `b8b33ef`). Registra o diagnóstico de conversão da jornada, as decisões de redesenho e
+> o histórico de execução por atos. Complementa o `HANDOVER.md` (estado do projeto) e o `CLAUDE.md`
+> (arquitetura). Escopo: **do carrinho ao PIX** — `CartDrawer` → `CheckoutPage` → `PixPayment`.
 
 ---
 
@@ -113,7 +112,7 @@ Já bom: QR + copia-e-cola + passo-a-passo + link de rastreio pro convidado. Lac
 - ✅ **Default da modalidade = retirada** (público local). Quem quer entrega troca em 1 clique.
 - ✅ **Cadência do polling = 15s** com `skipPollingIfUnfocused`; após o pagamento os GETs são
   idempotentes (sem estado/efeito para parar).
-- ⬜ **Empurrão de retirada no carrinho** — quão enfático sem parecer que "só tem retirada". *(Ato 1.)*
+- ✅ **Retirada no carrinho** — microcópia "retirada é sem custo" no rodapé do minicart (sem exagerar).
 - ⬜ **Comportamento se passar de 24h** sem confirmação (ex.: "ainda confirmando — chame no
   WhatsApp"). Hoje a copy promete "até 24h"; não há estado especial de atraso.
 
@@ -126,7 +125,9 @@ Ordem sugerida por impacto/custo:
 3. ✅ **Polling + "pagamento confirmado"** nas telas de pedido (convidado e logado), prazo de 24h no
    PixPayment, e **e-mail de confirmação criado do zero** (não existia; `shared/email/order-confirmation.ts`,
    best-effort, com PIX + link de rastreio). — *Ato 3* (`b8b33ef`).
-4. ⬜ **Refinos do carrinho** (contagem, continuar comprando, microcópia de frete). — *Ato 1* (pendente).
+4. ✅ **Refinos do carrinho** (contagem no título, empty-state com CTA, "continuar comprando",
+   microcópia de frete) + correção da regressão do **auto-open do minicart** (estado de abertura
+   movido para o `cartSlice`). — *Ato 1* (`0f74bc0`, `adab9ba`).
 
 > Cada item é incremental e cobrível por E2E (`tests/specs/store.spec.ts`); o spec foi atualizado ao
 > novo fluxo (guest-first + retirada default) no Ato 2.
