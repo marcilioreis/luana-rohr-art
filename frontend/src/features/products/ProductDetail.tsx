@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Skeleton from "@/components/common/Skeleton";
 import RelatedProducts from "./RelatedProducts";
+import ProductGallery from "./ProductGallery";
 
 // Valores que significam "este eixo não se aplica" (compat. com dados antigos
 // cadastrados como "N/A" antes do eixo virar opcional).
@@ -24,7 +25,6 @@ export default function ProductDetail() {
   const dispatch = useAppDispatch();
   const { data: product, isLoading, isError } = useGetProductBySlugQuery(slug!);
 
-  const [activeImage, setActiveImage] = useState(0);
   const [sizeOverride, setSize] = useState<string | null>(null);
   const [colorOverride, setColor] = useState<string | null>(null);
 
@@ -148,40 +148,7 @@ export default function ProductDetail() {
       </Link>
       <div className="grid gap-8 md:grid-cols-2">
         {/* Galeria */}
-        <div>
-          <div className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-muted">
-            {product.images[activeImage] ? (
-              <img
-                src={product.images[activeImage].url}
-                alt={product.images[activeImage].alt ?? product.name}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div className="flex h-full items-center justify-center text-muted-foreground">
-                Sem imagem
-              </div>
-            )}
-          </div>
-          {product.images.length > 1 && (
-            <div className="mt-3 flex gap-2">
-              {product.images.map((img, i) => (
-                <button
-                  key={img.id}
-                  onClick={() => setActiveImage(i)}
-                  className={`h-16 w-12 overflow-hidden rounded border-2 ${
-                    i === activeImage ? "border-primary" : "border-transparent"
-                  }`}
-                >
-                  <img
-                    src={img.url}
-                    alt=""
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <ProductGallery images={product.images} productName={product.name} />
 
         {/* Detalhes */}
         <div>
