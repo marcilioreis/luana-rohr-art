@@ -320,6 +320,11 @@ o **laranja** e deixe **SSL/TLS = Full (strict)**.
 - Frontend: `VITE_API_URL=https://api.luanarohr.art` (sem `/api`, sem barra final — o app
   adiciona `/api`). **Redeploy com clear build cache** (é inlined no build).
 
+> ⚠️ **`FRONTEND_URL` vs `VITE_API_URL`:** `FRONTEND_URL` (backend) é uma **lista** por vírgula
+> (apex + www). `VITE_API_URL` (frontend) é **UMA URL única** — **nunca** separe por vírgula. Uma
+> vírgula aqui gera uma baseURL inválida e **todas** as chamadas de API falham (Home/`/loja` vazias
+> e login quebrado), embora o backend e o CORS estejam corretos. Já aconteceu uma vez.
+
 **CORS multi-origem:** `FRONTEND_URL` aceita **lista por vírgula** porque apex e www são origens
 distintas — parsing central em `backend/src/shared/http/origins.ts` (alimenta CORS **e**
 `trustedOrigins` do Better Auth). No boot o backend loga `CORS origins permitidas: ...`.

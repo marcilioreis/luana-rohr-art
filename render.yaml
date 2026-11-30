@@ -122,5 +122,8 @@ services:
       # URL do BACKEND, inlined no build — defina ANTES de buildar (clear cache no
       # redeploy). Custom: https://api.luanarohr.art (sem /api e sem barra no fim;
       # o app adiciona /api). Sem subdomínio: https://luana-rohr-art-api.onrender.com
+      # ⚠️ URL ÚNICA — NÃO é lista por vírgula (ao contrário do FRONTEND_URL). Uma
+      # vírgula aqui gera uma base inválida e TODAS as chamadas de API falham
+      # (Home/PLP vazias, login quebrado).
       - key: VITE_API_URL
         sync: false
