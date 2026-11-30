@@ -86,12 +86,21 @@ export const addressSchema = z.object({
 
 export const checkoutItemSchema = z.object({
   variantId: z.number().int().positive('Variante inválida'),
-  quantity: z.number().int().positive('Quantidade deve ser positiva'),
+  // Teto por linha: o estoque real ainda limita de fato, mas o cap evita payloads
+  // absurdos e overflow no cálculo de total.
+  quantity: z
+    .number()
+    .int()
+    .positive('Quantidade deve ser positiva')
+    .max(100, 'Quantidade máxima por item é 100'),
 });
 
 export const createOrderSchema = z
   .object({
-    items: z.array(checkoutItemSchema).nonempty('O carrinho não pode estar vazio'),
+    items: z
+      .array(checkoutItemSchema)
+      .nonempty('O carrinho não pode estar vazio')
+      .max(50, 'Máximo de 50 itens por pedido'),
     customer: z.object({
       name: z.string().min(1, 'Nome é obrigatório'),
       email: z.email('E-mail inválido'),
