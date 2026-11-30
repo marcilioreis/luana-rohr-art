@@ -5,6 +5,7 @@ import { drizzleAdapter } from '@better-auth/drizzle-adapter';
 import { db } from '../db/index.js';
 import * as schema from '../db/schema/auth.js';
 import { createTransport } from '../email/transport.js';
+import { authTrustedOrigins } from '../http/origins.js';
 
 const transport = await createTransport();
 
@@ -37,12 +38,8 @@ export const auth = betterAuth({
       });
     },
   },
-  trustedOrigins: [
-    process.env.FRONTEND_URL || 'http://localhost:5173',
-    process.env.BETTER_AUTH_URL || 'http://localhost:3000',
-    'http://localhost:4173', // ✅ Vite preview
-    'http://127.0.0.1:41705', // ✅ Browser proxy
-  ],
+  // FRONTEND_URL pode conter várias origens (apex + www). Ver shared/http/origins.ts.
+  trustedOrigins: authTrustedOrigins(),
   session: {
     expiresIn: 30 * 24 * 60 * 60, // 30 dias
     updateAge: 15 * 24 * 60 * 60, // 15 dias

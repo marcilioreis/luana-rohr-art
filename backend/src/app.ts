@@ -16,6 +16,7 @@ import adminRoutes from './modules/admin/admin.routes.js';
 import { createApolloServer } from './graphql/apollo.js';
 import { redis } from './shared/redis/index.js';
 import { getUserPermissionSet, getUserRoleNames } from './shared/middleware/rbac.js';
+import { corsAllowedOrigins } from './shared/http/origins.js';
 
 // ---- Rate limiter com prefixo ÚNICO no Redis ----
 const apiLimiter = rateLimit({
@@ -56,19 +57,11 @@ const app = express();
 try {
   app.set('trust proxy', 1);
 
-  // CORS antes do handler do Better Auth. Origens de dev (localhost/proxy) só
-  // são liberadas fora de produção; em produção vale o FRONTEND_URL + Apollo Studio.
-  const corsOrigins = [
-    process.env.FRONTEND_URL || 'http://localhost:5173',
-    'https://studio.apollographql.com',
-  ];
-  if (process.env.NODE_ENV !== 'production') {
-    corsOrigins.push(
-      'http://localhost:4173', // Vite preview
-      'http://127.0.0.1:41705', // Browser proxy
-      'http://localhost:3000'
-    );
-  }
+  // CORS antes do handler do Better Auth. FRONTEND_URL pode conter várias origens
+  // separadas por vírgula (apex + www no domínio custom); origens de dev só fora
+  // de produção. Ver shared/http/origins.ts.
+  const corsOrigins = corsAllowedOrigins();
+  console.info('CORS origins permitidas:', corsOrigins.join(', '));
   app.use(
     cors({
       origin: corsOrigins,
