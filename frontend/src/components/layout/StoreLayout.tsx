@@ -1,7 +1,11 @@
-import { useState } from "react";
 import { Outlet, NavLink, Link } from "react-router-dom";
-import { useAppSelector } from "@/app/hooks";
-import { selectCartCount } from "@/features/cart/cartSlice";
+import { useAppDispatch, useAppSelector } from "@/app/hooks";
+import {
+  selectCartCount,
+  selectCartOpen,
+  openCart,
+  setCartOpen,
+} from "@/features/cart/cartSlice";
 import CartDrawer from "@/features/cart/CartDrawer";
 import { Mandala, MandalaStar } from "@/components/brand/Mandala";
 import { Button } from "@/components/ui/button";
@@ -28,7 +32,8 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 
 export default function StoreLayout() {
-  const [cartOpen, setCartOpen] = useState(false);
+  const dispatch = useAppDispatch();
+  const cartOpen = useAppSelector(selectCartOpen);
   const cartCount = useAppSelector(selectCartCount);
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
 
@@ -78,7 +83,7 @@ export default function StoreLayout() {
               variant="ghost"
               size="icon"
               className="relative"
-              onClick={() => setCartOpen(true)}
+              onClick={() => dispatch(openCart())}
               data-testid="cart-icon"
             >
               <ShoppingBag className="h-5 w-5" />
@@ -142,7 +147,10 @@ export default function StoreLayout() {
         </div>
       </footer>
 
-      <CartDrawer open={cartOpen} onOpenChange={setCartOpen} />
+      <CartDrawer
+        open={cartOpen}
+        onOpenChange={(v) => dispatch(setCartOpen(v))}
+      />
     </div>
   );
 }

@@ -16,6 +16,9 @@ export interface CartItem {
 
 interface CartState {
   items: CartItem[];
+  // Abertura do minicart (drawer). Fica no slice para que qualquer tela — ex.: a
+  // PDP ao adicionar — possa abrir o painel. Não é persistido.
+  isOpen: boolean;
 }
 
 const STORAGE_KEY = "lra-cart";
@@ -37,7 +40,7 @@ function persist(items: CartItem[]) {
   }
 }
 
-const initialState: CartState = { items: loadCart() };
+const initialState: CartState = { items: loadCart(), isOpen: false };
 
 const cartSlice = createSlice({
   name: "cart",
@@ -82,17 +85,31 @@ const cartSlice = createSlice({
     },
     clearCart: (state) => {
       state.items = [];
+      state.isOpen = false;
       persist(state.items);
+    },
+    openCart: (state) => {
+      state.isOpen = true;
+    },
+    setCartOpen: (state, action: PayloadAction<boolean>) => {
+      state.isOpen = action.payload;
     },
   },
 });
 
-export const { addItem, updateQuantity, removeItem, clearCart } =
-  cartSlice.actions;
+export const {
+  addItem,
+  updateQuantity,
+  removeItem,
+  clearCart,
+  openCart,
+  setCartOpen,
+} = cartSlice.actions;
 export default cartSlice.reducer;
 
 // Selectors
 export const selectCartItems = (state: { cart: CartState }) => state.cart.items;
+export const selectCartOpen = (state: { cart: CartState }) => state.cart.isOpen;
 export const selectCartCount = (state: { cart: CartState }) =>
   state.cart.items.reduce((sum, i) => sum + i.quantity, 0);
 export const selectCartSubtotal = (state: { cart: CartState }) =>

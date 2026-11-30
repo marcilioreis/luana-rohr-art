@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useGetProductBySlugQuery } from "./productsApi";
 import type { ProductVariant } from "./products.types";
 import { useAppDispatch } from "@/app/hooks";
-import { addItem } from "../cart/cartSlice";
+import { addItem, openCart } from "../cart/cartSlice";
 import { formatBRL } from "@/utils/format";
 import { buildWhatsappLink, hasWhatsapp } from "@/utils/whatsapp";
 import { MessageCircle } from "lucide-react";
@@ -127,6 +127,8 @@ export default function ProductDetail() {
       }),
     );
     toast.success("Adicionado ao carrinho!");
+    // Abre o minicart para confirmar visualmente a adição e dar o próximo passo.
+    dispatch(openCart());
   };
 
   // Para a cor selecionada, quais tamanhos têm estoque (ignora o eixo cor se ausente)

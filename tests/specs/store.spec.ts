@@ -34,7 +34,7 @@ test.describe('Loja pública', () => {
     await expect(page.getByText(/Adicionado ao carrinho/i)).toBeVisible();
 
     // Abre o carrinho e vai para o checkout
-    await page.getByTestId('cart-icon').click();
+    // Adicionar ao carrinho já abre o minicart; segue direto para o checkout.
     await page.getByTestId('checkout-button').click();
     await expect(page).toHaveURL('/checkout');
 
@@ -88,7 +88,7 @@ test.describe('Loja pública', () => {
     await page.getByTestId('add-to-cart').click();
     await expect(page.getByText(/Adicionado ao carrinho/i)).toBeVisible();
 
-    await page.getByTestId('cart-icon').click();
+    // Adicionar ao carrinho já abre o minicart; segue direto para o checkout.
     await page.getByTestId('checkout-button').click();
 
     // Guest-first + retirada é o default: preenche só os dados mínimos (sem endereço).
