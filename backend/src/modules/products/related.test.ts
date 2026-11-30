@@ -24,18 +24,39 @@ test('cascata completa: manual → coleção → destaques → recentes', () => 
 });
 
 test('exclui o próprio produto mesmo se aparecer num estágio', () => {
-  const result = pickRelatedIds(1, [[1, 2], [1, 3]], 4);
+  const result = pickRelatedIds(
+    1,
+    [
+      [1, 2],
+      [1, 3],
+    ],
+    4
+  );
   assert.deepEqual(result, [2, 3]);
 });
 
 test('deduplica ids entre e dentro de estágios', () => {
   // 3 aparece no manual e na coleção; 8 aparece duas vezes no mesmo estágio
-  const result = pickRelatedIds(1, [[3, 5], [3, 8, 8, 9]], 10);
+  const result = pickRelatedIds(
+    1,
+    [
+      [3, 5],
+      [3, 8, 8, 9],
+    ],
+    10
+  );
   assert.deepEqual(result, [3, 5, 8, 9]);
 });
 
 test('respeita o limite, cortando estágios de menor prioridade', () => {
-  const result = pickRelatedIds(1, [[5, 6], [7, 8, 9]], 3);
+  const result = pickRelatedIds(
+    1,
+    [
+      [5, 6],
+      [7, 8, 9],
+    ],
+    3
+  );
   assert.deepEqual(result, [5, 6, 7]);
 });
 

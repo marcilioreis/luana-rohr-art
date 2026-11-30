@@ -10,11 +10,7 @@
  * @param stages    listas de ids candidatos, da maior para a menor prioridade
  * @param limit     máximo de itens no resultado
  */
-export const pickRelatedIds = (
-  productId: number,
-  stages: number[][],
-  limit: number
-): number[] => {
+export const pickRelatedIds = (productId: number, stages: number[][], limit: number): number[] => {
   const picked: number[] = [];
   const seen = new Set<number>([productId]);
   for (const stage of stages) {
