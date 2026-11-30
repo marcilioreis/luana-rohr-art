@@ -38,9 +38,11 @@ test.describe('Loja pública', () => {
     await page.getByTestId('checkout-button').click();
     await expect(page).toHaveURL('/checkout');
 
-    // Sem sessão, o checkout oferece a escolha: entrar ou seguir como convidado
+    // Guest-first: o formulário aparece direto, com link discreto para entrar.
     await expect(page.getByTestId('checkout-login')).toBeVisible();
-    await page.getByTestId('checkout-guest').click();
+
+    // Retirada é o default; seleciona entrega para exibir o endereço.
+    await page.getByTestId('delivery-entrega').click();
 
     // Preenche os dados do convidado
     await page.getByTestId('co-name').fill('Convidada Teste');
@@ -88,9 +90,8 @@ test.describe('Loja pública', () => {
 
     await page.getByTestId('cart-icon').click();
     await page.getByTestId('checkout-button').click();
-    await page.getByTestId('checkout-guest').click();
 
-    // Dados mínimos (sem endereço) e seleção de retirada
+    // Guest-first + retirada é o default: preenche só os dados mínimos (sem endereço).
     await page.getByTestId('co-name').fill('Retirada Convidada');
     await page.getByTestId('co-email').fill('retirada@example.com');
     await page.getByTestId('delivery-retirada').click();

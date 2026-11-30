@@ -18,7 +18,7 @@ import {
   type DeliveryMethod,
 } from "../account/orders.types";
 import { formatBRL } from "@/utils/format";
-import { Mandala } from "@/components/brand/Mandala";
+import { hasWhatsapp, buildWhatsappSupportLink } from "@/utils/whatsapp";
 import PageLoader from "@/components/common/PageLoader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,13 +26,30 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
-  LogIn,
-  UserRound,
   Loader2,
   Truck,
   Store,
   CalendarClock,
+  ShieldCheck,
+  Clock,
+  MessageCircle,
 } from "lucide-react";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type FormState = {
+  name: string;
+  email: string;
+  phone: string;
+  cep: string;
+  street: string;
+  number: string;
+  complement: string;
+  district: string;
+  city: string;
+  state: string;
+  notes: string;
+};
 
 export default function CheckoutPage() {
   const dispatch = useAppDispatch();
@@ -45,18 +62,20 @@ export default function CheckoutPage() {
 
   const [createOrder, { isLoading }] = useCreateOrderMutation();
   const [fetchQuote] = useLazyGetShippingQuoteQuery();
-  // Convidado escolhe entrar na conta OU seguir como convidado antes do formulário.
-  const [step, setStep] = useState<"choice" | "form">("choice");
-  // Modalidade de entrega: entrega (frete por UF) ou retirada (sem custo, agendada).
+  // Modalidade default: retirada (sem custo) — alinhada ao público regional,
+  // que majoritariamente retira em mãos. Quem quer envio troca para "entrega".
   const [deliveryMethod, setDeliveryMethod] =
-    useState<DeliveryMethod>("entrega");
+    useState<DeliveryMethod>("retirada");
   // Frete: calculado no servidor a partir da UF (null = ainda não cotado).
   const [shippingFee, setShippingFee] = useState<number | null>(null);
   const [cepLoading, setCepLoading] = useState(false);
+  const [errors, setErrors] = useState<
+    Partial<Record<keyof FormState, string>>
+  >({});
 
   const isPickup = deliveryMethod === "retirada";
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<FormState>({
     name: user?.name ?? "",
     email: user?.email ?? "",
     phone: "",
@@ -70,10 +89,14 @@ export default function CheckoutPage() {
     notes: "",
   });
 
+  // Atualiza um campo e limpa o erro dele (feedback imediato ao corrigir).
   const set =
-    (k: keyof typeof form) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      setForm((f) => ({ ...f, [k]: e.target.value }));
+    (k: keyof FormState) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const value = e.target.value;
+      setForm((f) => ({ ...f, [k]: value }));
+      setErrors((prev) => (prev[k] ? { ...prev, [k]: undefined } : prev));
+    };
 
   // Cota o frete pela UF (fonte da verdade é o servidor). UF inválida → zera a cotação.
   const quoteForUf = async (uf: string) => {
@@ -85,6 +108,8 @@ export default function CheckoutPage() {
       const quote = await fetchQuote(uf.trim().toUpperCase()).unwrap();
       setShippingFee(quote.fee);
     } catch {
+      // Cotação de exibição falhou: não trava o checkout — o servidor recalcula
+      // o frete pela UF no submit (autoritativo). Mostramos "a confirmar".
       setShippingFee(null);
     }
   };
@@ -106,6 +131,14 @@ export default function CheckoutPage() {
         district: addr.district || f.district,
         city: addr.city || f.city,
         state: addr.state || f.state,
+      }));
+      setErrors((prev) => ({
+        ...prev,
+        cep: undefined,
+        street: undefined,
+        district: undefined,
+        city: undefined,
+        state: undefined,
       }));
       await quoteForUf(addr.state);
     } catch {
@@ -131,74 +164,52 @@ export default function CheckoutPage() {
     );
   }
 
-  // Convidado deslogado: oferece escolha entre entrar ou seguir sem conta.
-  if (!isAuthenticated && step === "choice") {
-    return (
-      <div className="mx-auto max-w-md px-4 py-12">
-        <Mandala className="mb-4 h-10 w-10 text-primary" />
-        <h1 className="mb-2 text-2xl font-medium tracking-tight">
-          Finalizar compra
-        </h1>
-        <p className="mb-6 text-sm text-muted-foreground">
-          Como você prefere continuar?
-        </p>
-        <div className="space-y-3">
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={() => navigate("/login", { state: { from: "/checkout" } })}
-            data-testid="checkout-login"
-          >
-            <LogIn className="mr-2 h-4 w-4" /> Entrar na minha conta
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full"
-            size="lg"
-            onClick={() => setStep("form")}
-            data-testid="checkout-guest"
-          >
-            <UserRound className="mr-2 h-4 w-4" /> Continuar como convidado
-          </Button>
-        </div>
-        <p className="mt-4 text-center text-xs text-muted-foreground">
-          Como convidado você recebe um link para acompanhar o pedido e o PIX.
-        </p>
-      </div>
-    );
-  }
-
   // Frete é autoritativo no servidor; aqui é só exibição. Retirada é sem custo.
   const effectiveShipping = isPickup ? 0 : (shippingFee ?? 0);
   const total = subtotal + effectiveShipping;
-  // Pode finalizar: retirada sempre; entrega exige o frete já cotado.
-  const canSubmit = isPickup || shippingFee !== null;
+  const stateValid = form.state.trim().length === 2;
+  // Frete por confirmar: entrega com UF válida mas sem cotação de exibição.
+  const shippingPending = !isPickup && shippingFee === null && stateValid;
+
+  const validate = (): Partial<Record<keyof FormState, string>> => {
+    const e: Partial<Record<keyof FormState, string>> = {};
+    if (!form.name.trim()) e.name = "Informe seu nome.";
+    if (!form.email.trim()) e.email = "Informe seu e-mail.";
+    else if (!EMAIL_RE.test(form.email.trim())) e.email = "E-mail inválido.";
+    if (!isPickup) {
+      if (!form.cep.trim()) e.cep = "Informe o CEP.";
+      if (!form.street.trim()) e.street = "Informe o logradouro.";
+      if (!form.number.trim()) e.number = "Informe o número.";
+      if (!form.district.trim()) e.district = "Informe o bairro.";
+      if (!form.city.trim()) e.city = "Informe a cidade.";
+      if (!form.state.trim()) e.state = "Informe a UF.";
+      else if (form.state.trim().length !== 2)
+        e.state = "UF deve ter 2 letras (ex.: RS).";
+    }
+    return e;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Dados do cliente sempre obrigatórios; endereço só na modalidade de entrega.
-    const required: Array<keyof typeof form> = isPickup
-      ? ["name", "email"]
-      : [
-          "name",
-          "email",
-          "cep",
-          "street",
-          "number",
-          "district",
-          "city",
-          "state",
-        ];
-    for (const r of required) {
-      if (!form[r].trim()) {
-        toast.error("Preencha todos os campos obrigatórios.");
-        return;
-      }
-    }
-    if (!isPickup && form.state.trim().length !== 2) {
-      toast.error("UF deve ter 2 letras (ex.: SP).");
+    const found = validate();
+    if (Object.keys(found).length > 0) {
+      setErrors(found);
+      // Foca o primeiro campo inválido (ordem do FormState).
+      const order: Array<keyof FormState> = [
+        "name",
+        "email",
+        "cep",
+        "street",
+        "number",
+        "district",
+        "city",
+        "state",
+      ];
+      const first = order.find((k) => found[k]);
+      if (first) document.getElementById(`co-${first}`)?.focus();
       return;
     }
+    setErrors({});
 
     try {
       const order = await createOrder({
@@ -241,13 +252,39 @@ export default function CheckoutPage() {
     }
   };
 
+  const shippingDisplay = isPickup ? (
+    "Grátis"
+  ) : shippingFee !== null ? (
+    formatBRL(shippingFee)
+  ) : stateValid ? (
+    <span className="text-muted-foreground">a confirmar</span>
+  ) : (
+    <span className="text-muted-foreground">informe o CEP</span>
+  );
+
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold tracking-tight">
+    <div className="mx-auto max-w-5xl px-4 py-8 pb-28 md:pb-8">
+      <h1 className="mb-2 text-2xl font-bold tracking-tight">
         Finalizar compra
       </h1>
+      {!isAuthenticated && (
+        <p className="mb-6 text-sm text-muted-foreground">
+          Comprando como convidada — você recebe um link para acompanhar o
+          pedido e o PIX.{" "}
+          <Link
+            to="/login"
+            state={{ from: "/checkout" }}
+            className="font-medium text-primary underline-offset-4 hover:underline"
+            data-testid="checkout-login"
+          >
+            Já tem conta? Entrar
+          </Link>
+        </p>
+      )}
+
       <form
         onSubmit={handleSubmit}
+        noValidate
         className="grid gap-8 md:grid-cols-[1fr_320px]"
       >
         {/* Dados */}
@@ -255,28 +292,36 @@ export default function CheckoutPage() {
           <fieldset className="space-y-4 rounded-xl border p-5">
             <legend className="px-1 text-sm font-semibold">Seus dados</legend>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nome *">
-                <Input
-                  value={form.name}
-                  onChange={set("name")}
-                  data-testid="co-name"
-                />
-              </Field>
-              <Field label="E-mail *">
-                <Input
-                  type="email"
-                  value={form.email}
-                  onChange={set("email")}
-                  data-testid="co-email"
-                />
-              </Field>
-              <Field label="Telefone">
-                <Input
-                  value={form.phone}
-                  onChange={set("phone")}
-                  data-testid="co-phone"
-                />
-              </Field>
+              <TextField
+                id="co-name"
+                label="Nome"
+                required
+                autoComplete="name"
+                value={form.name}
+                onChange={set("name")}
+                error={errors.name}
+              />
+              <TextField
+                id="co-email"
+                label="E-mail"
+                required
+                type="email"
+                autoComplete="email"
+                value={form.email}
+                onChange={set("email")}
+                error={errors.email}
+              />
+              <TextField
+                id="co-phone"
+                label="Telefone / WhatsApp (recomendado)"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={form.phone}
+                onChange={set("phone")}
+                hint="Usamos para combinar a retirada ou a entrega."
+                className="sm:col-span-2"
+              />
             </div>
           </fieldset>
 
@@ -286,20 +331,20 @@ export default function CheckoutPage() {
             </legend>
             <div className="grid gap-3 sm:grid-cols-2">
               <DeliveryOption
-                selected={deliveryMethod === "entrega"}
-                onClick={() => setDeliveryMethod("entrega")}
-                icon={<Truck className="h-5 w-5" />}
-                title={DELIVERY_METHOD_LABELS.entrega}
-                subtitle="Frete calculado pelo CEP"
-                testid="delivery-entrega"
-              />
-              <DeliveryOption
                 selected={isPickup}
                 onClick={() => setDeliveryMethod("retirada")}
                 icon={<Store className="h-5 w-5" />}
                 title={DELIVERY_METHOD_LABELS.retirada}
                 subtitle="Combine data e horário"
                 testid="delivery-retirada"
+              />
+              <DeliveryOption
+                selected={deliveryMethod === "entrega"}
+                onClick={() => setDeliveryMethod("entrega")}
+                icon={<Truck className="h-5 w-5" />}
+                title={DELIVERY_METHOD_LABELS.entrega}
+                subtitle="Frete calculado pelo CEP"
+                testid="delivery-entrega"
               />
             </div>
             {isPickup && (
@@ -319,15 +364,22 @@ export default function CheckoutPage() {
                 Endereço de entrega
               </legend>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="CEP *">
+                <Field id="co-cep" label="CEP" required error={errors.cep}>
                   <div className="relative">
                     <Input
+                      id="co-cep"
                       value={form.cep}
                       inputMode="numeric"
+                      autoComplete="postal-code"
                       placeholder="00000-000"
+                      aria-invalid={errors.cep ? true : undefined}
+                      aria-describedby={errors.cep ? "co-cep-error" : undefined}
                       onChange={(e) => {
                         const cep = normalizeCep(e.target.value);
                         setForm((f) => ({ ...f, cep }));
+                        setErrors((prev) =>
+                          prev.cep ? { ...prev, cep: undefined } : prev,
+                        );
                         if (cep.length === 8) handleCepLookup(cep);
                       }}
                       onBlur={(e) => handleCepLookup(e.target.value)}
@@ -341,47 +393,66 @@ export default function CheckoutPage() {
                     )}
                   </div>
                 </Field>
-                <Field label="Rua / Logradouro *">
+                <TextField
+                  id="co-street"
+                  label="Rua / Logradouro"
+                  required
+                  autoComplete="address-line1"
+                  value={form.street}
+                  onChange={set("street")}
+                  error={errors.street}
+                />
+                <TextField
+                  id="co-number"
+                  label="Número"
+                  required
+                  inputMode="numeric"
+                  autoComplete="address-line2"
+                  value={form.number}
+                  onChange={set("number")}
+                  error={errors.number}
+                />
+                <TextField
+                  id="co-complement"
+                  label="Complemento"
+                  value={form.complement}
+                  onChange={set("complement")}
+                />
+                <TextField
+                  id="co-district"
+                  label="Bairro"
+                  required
+                  autoComplete="address-level3"
+                  value={form.district}
+                  onChange={set("district")}
+                  error={errors.district}
+                />
+                <TextField
+                  id="co-city"
+                  label="Cidade"
+                  required
+                  autoComplete="address-level2"
+                  value={form.city}
+                  onChange={set("city")}
+                  error={errors.city}
+                />
+                <Field id="co-state" label="UF" required error={errors.state}>
                   <Input
-                    value={form.street}
-                    onChange={set("street")}
-                    data-testid="co-street"
-                  />
-                </Field>
-                <Field label="Número *">
-                  <Input
-                    value={form.number}
-                    onChange={set("number")}
-                    data-testid="co-number"
-                  />
-                </Field>
-                <Field label="Complemento">
-                  <Input value={form.complement} onChange={set("complement")} />
-                </Field>
-                <Field label="Bairro *">
-                  <Input
-                    value={form.district}
-                    onChange={set("district")}
-                    data-testid="co-district"
-                  />
-                </Field>
-                <Field label="Cidade *">
-                  <Input
-                    value={form.city}
-                    onChange={set("city")}
-                    data-testid="co-city"
-                  />
-                </Field>
-                <Field label="UF *">
-                  <Input
+                    id="co-state"
                     maxLength={2}
+                    autoComplete="address-level1"
                     value={form.state}
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        state: e.target.value.toUpperCase(),
-                      }))
+                    aria-invalid={errors.state ? true : undefined}
+                    aria-describedby={
+                      errors.state ? "co-state-error" : undefined
                     }
+                    onChange={(e) => {
+                      const state = e.target.value.toUpperCase();
+                      setForm((f) => ({ ...f, state }));
+                      setErrors((prev) =>
+                        prev.state ? { ...prev, state: undefined } : prev,
+                      );
+                    }}
                     onBlur={(e) => quoteForUf(e.target.value)}
                     data-testid="co-state"
                   />
@@ -402,19 +473,31 @@ export default function CheckoutPage() {
         </div>
 
         {/* Resumo */}
-        <aside className="h-fit rounded-xl border p-5">
+        <aside className="h-fit rounded-xl border p-5 md:sticky md:top-20">
           <h2 className="mb-4 font-semibold">Resumo do pedido</h2>
           <ul className="space-y-3">
             {items.map((i) => (
-              <li
-                key={i.variantId}
-                className="flex justify-between gap-2 text-sm"
-              >
-                <span className="text-muted-foreground">
-                  {i.quantity}× {i.name} (
-                  {[i.size, i.color].filter(Boolean).join("/")})
+              <li key={i.variantId} className="flex items-center gap-3 text-sm">
+                <div className="h-12 w-10 shrink-0 overflow-hidden rounded bg-muted">
+                  {i.image && (
+                    <img
+                      src={i.image}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </div>
+                <span className="min-w-0 flex-1 text-muted-foreground">
+                  {i.quantity}× {i.name}
+                  {[i.size, i.color].filter(Boolean).length > 0 && (
+                    <span className="block text-xs">
+                      {[i.size, i.color].filter(Boolean).join(" / ")}
+                    </span>
+                  )}
                 </span>
-                <span>{formatBRL(i.unitPrice * i.quantity)}</span>
+                <span className="shrink-0">
+                  {formatBRL(i.unitPrice * i.quantity)}
+                </span>
               </li>
             ))}
           </ul>
@@ -427,51 +510,169 @@ export default function CheckoutPage() {
               <span className="text-muted-foreground">
                 {isPickup ? "Retirada" : "Frete"}
               </span>
-              <span data-testid="shipping-fee">
-                {isPickup ? (
-                  "Grátis"
-                ) : shippingFee === null ? (
-                  <span className="text-muted-foreground">informe o CEP</span>
-                ) : (
-                  formatBRL(shippingFee)
-                )}
-              </span>
+              <span data-testid="shipping-fee">{shippingDisplay}</span>
             </div>
             <div className="flex justify-between pt-2 text-base font-semibold">
               <span>Total</span>
               <span>{formatBRL(total)}</span>
             </div>
+            {shippingPending && (
+              <p className="pt-1 text-xs text-muted-foreground">
+                O frete é somado ao total e já entra no valor do PIX.
+              </p>
+            )}
           </div>
           <Button
             type="submit"
-            className="mt-5 w-full"
+            className="mt-5 hidden w-full md:inline-flex"
             size="lg"
-            disabled={isLoading || !canSubmit}
+            disabled={isLoading}
             data-testid="place-order"
           >
-            {isLoading
-              ? "Gerando PIX..."
-              : !canSubmit
-                ? "Informe o CEP para o frete"
-                : "Gerar PIX e finalizar"}
+            {isLoading ? "Gerando PIX..." : "Gerar PIX e finalizar"}
           </Button>
+
+          <TrustBlock />
         </aside>
+
+        {/* Barra fixa (mobile): total + CTA sempre visíveis durante o preenchimento */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-3 backdrop-blur md:hidden">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-1">
+            <div className="text-sm">
+              <span className="text-muted-foreground">Total</span>
+              <span className="ml-2 font-semibold">{formatBRL(total)}</span>
+            </div>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isLoading}
+              data-testid="place-order-mobile"
+            >
+              {isLoading ? "Gerando..." : "Gerar PIX"}
+            </Button>
+          </div>
+        </div>
       </form>
     </div>
   );
 }
 
+function TrustBlock() {
+  return (
+    <div className="mt-4 space-y-1.5 border-t pt-4 text-xs text-muted-foreground">
+      <p className="flex items-center gap-2">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-foreground" />
+        Pagamento por PIX — sem cartão, direto no app do seu banco.
+      </p>
+      <p className="flex items-center gap-2">
+        <Clock className="h-4 w-4 shrink-0 text-foreground" />
+        Confirmamos o pagamento em até 24h.
+      </p>
+      {hasWhatsapp && (
+        <p className="flex items-center gap-2">
+          <MessageCircle className="h-4 w-4 shrink-0 text-foreground" />
+          Dúvidas?{" "}
+          <a
+            href={buildWhatsappSupportLink()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Fale no WhatsApp
+          </a>
+        </p>
+      )}
+    </div>
+  );
+}
+
 function Field({
+  id,
   label,
+  required,
+  error,
+  hint,
   children,
 }: {
+  id: string;
   label: string;
+  required?: boolean;
+  error?: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs">{label}</Label>
+      <Label htmlFor={id} className="text-xs">
+        {label}
+        {required && (
+          <span aria-hidden className="text-destructive">
+            {" "}
+            *
+          </span>
+        )}
+      </Label>
       {children}
+      {hint && !error && (
+        <p id={`${id}-hint`} className="text-[11px] text-muted-foreground">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function TextField({
+  id,
+  label,
+  required,
+  error,
+  hint,
+  className,
+  ...inputProps
+}: {
+  id: string;
+  label: string;
+  required?: boolean;
+  error?: string;
+  hint?: string;
+  className?: string;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className={cn("space-y-1.5", className)}>
+      <Label htmlFor={id} className="text-xs">
+        {label}
+        {required && (
+          <span aria-hidden className="text-destructive">
+            {" "}
+            *
+          </span>
+        )}
+      </Label>
+      <Input
+        id={id}
+        data-testid={id}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={
+          error ? `${id}-error` : hint ? `${id}-hint` : undefined
+        }
+        {...inputProps}
+      />
+      {hint && !error && (
+        <p id={`${id}-hint`} className="text-[11px] text-muted-foreground">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

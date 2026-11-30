@@ -14,3 +14,9 @@ export const buildWhatsappLink = (productName: string): string => {
   const base = `https://wa.me/${whatsappNumber}`;
   return `${base}?text=${encodeURIComponent(text)}`;
 };
+
+// Link genérico de atendimento (ex.: dúvida no checkout / coordenação de retirada).
+export const buildWhatsappSupportLink = (
+  message = "Olá! Tenho uma dúvida sobre meu pedido na Luana Rohr Art.",
+): string =>
+  `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
