@@ -18,7 +18,7 @@
     "db:push": "drizzle-kit push",
     "db:migrate": "tsx scripts/migrate.ts",
     "migrate": "tsx scripts/migrate.ts",
-    "test": "tsx --test \"src/**/*.test.ts\""
+    "test": "tsx --test $(find src -name '*.test.ts')"
   },
   "keywords": [],
   "author": "",
