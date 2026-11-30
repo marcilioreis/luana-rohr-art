@@ -9,9 +9,21 @@
 #      FRONTEND_URL e VITE_API_URL em branco por enquanto).
 #   2. Após o primeiro deploy, pegue as URLs finais dos dois serviços.
 #   3. Defina BETTER_AUTH_URL + FRONTEND_URL (backend) e VITE_API_URL (frontend)
-#      com as URLs .onrender.com e faça redeploy de AMBOS.
+#      e faça redeploy de AMBOS (o frontend com clear build cache — VITE_API_URL
+#      é embutido no build).
 # Cookies cross-site em .onrender.com são bloqueados (Public Suffix List) — o app
 # usa Bearer token (plugin ativo), então isso é esperado.
+#
+# Domínio custom (luanarohr.art, DNS no Cloudflare) — um domínio, dois serviços
+# por SUBDOMÍNIO:
+#   Frontend (static) -> apex + www:  https://luanarohr.art , https://www.luanarohr.art
+#   Backend  (api)    -> subdomínio:  https://api.luanarohr.art
+# Passos: adicione os custom domains em cada serviço no Render; no Cloudflare crie
+# os CNAMEs (apex/www -> web, api -> api) apontando para o alvo que o Render indicar.
+# Gere o cert com o proxy do Cloudflare CINZA (DNS only); depois religue o LARANJA e
+# use SSL/TLS "Full (strict)". Então ajuste as ENVs abaixo para os domínios custom.
+# CORS: FRONTEND_URL aceita VÁRIAS origens por vírgula (apex + www são origens
+# distintas) — ver backend/src/shared/http/origins.ts.
 
 services:
   # ---------------- Backend (Web Service) ----------------
@@ -43,10 +55,13 @@ services:
         sync: false
       - key: BETTER_AUTH_SECRET
         generateValue: true
-      # Defina após o 1º deploy com a URL final do backend.
+      # URL pública do backend. Custom: https://api.luanarohr.art
+      # (ou https://luana-rohr-art-api.onrender.com se não usar subdomínio).
       - key: BETTER_AUTH_URL
         sync: false
-      # Defina após o 1º deploy com a URL final do frontend (CORS + trustedOrigins).
+      # Origens do FRONTEND (CORS + trustedOrigins). Aceita LISTA por vírgula —
+      # custom: https://luanarohr.art,https://www.luanarohr.art (cada uma com
+      # https://, sem barra no fim). NÃO é a URL do backend.
       - key: FRONTEND_URL
         sync: false
       - key: PIX_KEY
@@ -104,6 +119,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 20.19.0
-      # Inlined no build — defina com a URL final do backend ANTES de buildar.
+      # URL do BACKEND, inlined no build — defina ANTES de buildar (clear cache no
+      # redeploy). Custom: https://api.luanarohr.art (sem /api e sem barra no fim;
+      # o app adiciona /api). Sem subdomínio: https://luana-rohr-art-api.onrender.com
       - key: VITE_API_URL
         sync: false

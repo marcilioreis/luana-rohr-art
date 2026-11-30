@@ -300,6 +300,36 @@ services:
 - [ ] RBAC: cliente comum recebe 403 em `/api/orders` (lista admin) e `POST /api/products`
 - [x] Upload de imagem de produto no admin → sobe no R2 e a `<img>` carrega pela URL pública ✅
 
+### Passo 9 — Domínio custom (Cloudflare) — `luanarohr.art`
+
+Um domínio comprado serve **os dois serviços** via **subdomínios** (no Render são serviços
+separados, cada um com seu host):
+
+| Serviço | Host | Custom domains no Render |
+|---|---|---|
+| Frontend (`luana-rohr-art-web`, static) | apex + www | `luanarohr.art`, `www.luanarohr.art` |
+| Backend (`luana-rohr-art-api`, web) | subdomínio | `api.luanarohr.art` |
+
+**Cloudflare → DNS (CNAME, apontando para o alvo que o Render indicar por domínio):**
+`@`→web, `www`→web, `api`→api. Gere o certificado com o **proxy cinza (DNS only)**; depois religue
+o **laranja** e deixe **SSL/TLS = Full (strict)**.
+
+**Variáveis (dashboard do Render):**
+- Backend: `FRONTEND_URL=https://luanarohr.art,https://www.luanarohr.art` ·
+  `BETTER_AUTH_URL=https://api.luanarohr.art`
+- Frontend: `VITE_API_URL=https://api.luanarohr.art` (sem `/api`, sem barra final — o app
+  adiciona `/api`). **Redeploy com clear build cache** (é inlined no build).
+
+**CORS multi-origem:** `FRONTEND_URL` aceita **lista por vírgula** porque apex e www são origens
+distintas — parsing central em `backend/src/shared/http/origins.ts` (alimenta CORS **e**
+`trustedOrigins` do Better Auth). No boot o backend loga `CORS origins permitidas: ...`.
+**Sintoma típico de erro:** só o frontend aparece e a API dá CORS → `FRONTEND_URL` não contém a
+origem exata do navegador (ou `VITE_API_URL` aponta pro host errado).
+
+> Alternativa que **elimina o CORS**: rotear `/api/*` para o backend no próprio Cloudflare
+> (Worker/regra) servindo tudo em `https://luanarohr.art` (mesma origem). Mais trabalho; os
+> subdomínios acima são o caminho padrão.
+
 ---
 
 ## Evolução desde o HANDOVER inicial (2026-10-30)
