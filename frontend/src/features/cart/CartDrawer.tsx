@@ -1,8 +1,9 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import {
   selectCartItems,
   selectCartSubtotal,
+  selectCartCount,
   updateQuantity,
   removeItem,
 } from "./cartSlice";
@@ -27,6 +28,7 @@ export default function CartDrawer({ open, onOpenChange }: Props) {
   const navigate = useNavigate();
   const items = useAppSelector(selectCartItems);
   const subtotal = useAppSelector(selectCartSubtotal);
+  const count = useAppSelector(selectCartCount);
 
   const goCheckout = () => {
     onOpenChange(false);
@@ -37,14 +39,29 @@ export default function CartDrawer({ open, onOpenChange }: Props) {
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="flex w-full flex-col sm:max-w-md">
         <SheetHeader>
-          <SheetTitle>Seu carrinho</SheetTitle>
+          <SheetTitle>
+            Seu carrinho
+            {count > 0 && (
+              <span className="ml-2 text-sm font-normal text-muted-foreground">
+                · {count} {count === 1 ? "item" : "itens"}
+              </span>
+            )}
+          </SheetTitle>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-4">
           {items.length === 0 ? (
-            <p className="py-12 text-center text-muted-foreground">
-              Seu carrinho está vazio.
-            </p>
+            <div className="py-12 text-center">
+              <p className="text-muted-foreground">Seu carrinho está vazio.</p>
+              <Button
+                asChild
+                variant="outline"
+                className="mt-4"
+                onClick={() => onOpenChange(false)}
+              >
+                <Link to="/loja">Ir para a loja</Link>
+              </Button>
+            </div>
           ) : (
             <ul className="space-y-4">
               {items.map((item) => (
@@ -123,21 +140,34 @@ export default function CartDrawer({ open, onOpenChange }: Props) {
           )}
         </div>
 
-        <SheetFooter className="border-t">
-          <div className="mb-3 flex items-center justify-between px-1">
-            <span className="text-muted-foreground">Subtotal</span>
-            <span className="text-lg font-semibold">{formatBRL(subtotal)}</span>
-          </div>
-          <Button
-            className="w-full"
-            size="lg"
-            disabled={items.length === 0}
-            onClick={goCheckout}
-            data-testid="checkout-button"
-          >
-            Finalizar compra
-          </Button>
-        </SheetFooter>
+        {items.length > 0 && (
+          <SheetFooter className="border-t">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span className="text-lg font-semibold">
+                {formatBRL(subtotal)}
+              </span>
+            </div>
+            <p className="mb-3 px-1 text-xs text-muted-foreground">
+              Frete calculado no checkout · retirada é sem custo.
+            </p>
+            <Button
+              className="w-full"
+              size="lg"
+              onClick={goCheckout}
+              data-testid="checkout-button"
+            >
+              Finalizar compra
+            </Button>
+            <Button
+              variant="ghost"
+              className="mt-2 w-full"
+              onClick={() => onOpenChange(false)}
+            >
+              Continuar comprando
+            </Button>
+          </SheetFooter>
+        )}
       </SheetContent>
     </Sheet>
   );
