@@ -33,21 +33,45 @@ const apiLimiter = rateLimit({
   passOnStoreError: true,
 });
 
+// Limiter estrito para autenticação (login/registro do Better Auth), mitigando
+// brute-force / credential-stuffing. `skipSuccessfulRequests` conta só respostas
+// com erro (>= 400), então logins válidos e o get-session (200) não consomem a
+// cota — apenas tentativas falhas. Fail-open como o apiLimiter.
+const authLimiter = rateLimit({
+  store: new RedisStore({
+    sendCommand: (...args: any[]) => redis.call(args[0], ...args.slice(1)),
+    prefix: 'rl:auth:',
+  }),
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  skipSuccessfulRequests: true,
+  message: { error: 'Muitas tentativas de autenticação, tente novamente mais tarde.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  passOnStoreError: true,
+});
+
 const app = express();
 
 try {
   app.set('trust proxy', 1);
 
-  // CORS antes do handler do Better Auth
+  // CORS antes do handler do Better Auth. Origens de dev (localhost/proxy) só
+  // são liberadas fora de produção; em produção vale o FRONTEND_URL + Apollo Studio.
+  const corsOrigins = [
+    process.env.FRONTEND_URL || 'http://localhost:5173',
+    'https://studio.apollographql.com',
+  ];
+  if (process.env.NODE_ENV !== 'production') {
+    corsOrigins.push(
+      'http://localhost:4173', // Vite preview
+      'http://127.0.0.1:41705', // Browser proxy
+      'http://localhost:3000'
+    );
+  }
   app.use(
     cors({
-      origin: [
-        process.env.FRONTEND_URL || 'http://localhost:5173',
-        'http://localhost:4173', // ✅ Vite preview
-        'http://127.0.0.1:41705', // ✅ Browser proxy
-        'http://localhost:3000',
-        'https://studio.apollographql.com',
-      ],
+      origin: corsOrigins,
       credentials: true,
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
     })
@@ -68,7 +92,7 @@ try {
   // ================== ROTEAMENTO PRINCIPAL ==================
 
   // Rota personalizada que retorna sessão + permissões
-  app.get('/api/auth/get-session', async (req, res) => {
+  app.get('/api/auth/get-session', authLimiter, async (req, res) => {
     try {
       const headers = fromNodeHeaders(req.headers);
       const session = await auth.api.getSession({ headers });
@@ -91,8 +115,8 @@ try {
     }
   });
 
-  // 1. Autenticação (Better Auth)
-  app.all('/api/auth/{*splat}', toNodeHandler(auth));
+  // 1. Autenticação (Better Auth) — sob limiter estrito de brute-force
+  app.all('/api/auth/{*splat}', authLimiter, toNodeHandler(auth));
 
   // 2. JSON parser para as próximas rotas (limite maior p/ upload de imagem base64)
   app.use(express.json({ limit: '10mb' }));
@@ -102,13 +126,29 @@ try {
   //    - orders: autenticação + loadPermissions dentro do próprio router
   app.use('/api/products', apiLimiter, productRoutes);
   app.use('/api/orders', apiLimiter, orderRoutes);
-  app.use('/api/admin', adminRoutes);
+  app.use('/api/admin', apiLimiter, adminRoutes);
 
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
   // 4. GraphQL (relatórios de vendas)
   const { authMiddleware, apolloMiddleware } = await createApolloServer();
   app.use('/graphql', authMiddleware, apolloMiddleware);
+
+  // 5. 404 JSON para rotas de API não encontradas (clientes esperam JSON aqui).
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Rota não encontrada' });
+  });
+
+  // 6. Error handler centralizado: respostas de erro consistentes em JSON.
+  //    Qualquer erro propagado via next(error) (ex.: falha de banco no
+  //    loadPermissions) cai aqui em vez do handler HTML padrão do Express.
+  app.use(
+    (err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+      console.error('Erro não tratado:', err);
+      if (res.headersSent) return next(err);
+      res.status(500).json({ error: 'Erro interno do servidor' });
+    }
+  );
 } catch (error) {
   console.error('Erro ao iniciar servidor:', error);
 }
