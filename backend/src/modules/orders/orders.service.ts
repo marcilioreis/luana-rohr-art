@@ -1,6 +1,6 @@
 // src/modules/orders/orders.service.ts
 import { randomBytes } from 'crypto';
-import { eq, and, desc, sql } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray } from 'drizzle-orm';
 import { db } from '../../shared/db/index.js';
 import { orders, orderItems, ORDER_STATUSES } from '../../shared/db/schema/orders.js';
 import type { OrderStatus, DeliveryMethod } from '../../shared/db/schema/orders.js';
@@ -112,19 +112,12 @@ export const createOrder = async (customerId: string | null, payload: CheckoutPa
   const accessToken = customerId ? null : randomBytes(24).toString('base64url');
 
   const created = await db.transaction(async (tx) => {
-    let subtotal = 0;
-    const itemsToInsert: Array<{
-      productId: number;
-      variantId: number;
-      productName: string;
-      variantLabel: string;
-      unitPrice: number;
-      quantity: number;
-      lineTotal: number;
-    }> = [];
-
+    // Fase 1: baixa de estoque atômica por variante (só decrementa se houver
+    // estoque suficiente). A condição precisa rodar por variante — guardamos as
+    // variantes decrementadas para montar os itens depois.
+    const decremented: Array<{ variant: typeof productVariants.$inferSelect; quantity: number }> =
+      [];
     for (const item of payload.items) {
-      // Baixa de estoque atômica: só decrementa se houver estoque suficiente
       const [variant] = await tx
         .update(productVariants)
         .set({ stock: sql`${productVariants.stock} - ${item.quantity}` })
@@ -140,25 +133,34 @@ export const createOrder = async (customerId: string | null, payload: CheckoutPa
       if (!variant) {
         throw new Error(`Estoque insuficiente para a variante ${item.variantId}`);
       }
+      decremented.push({ variant, quantity: item.quantity });
+    }
 
-      const [product] = await tx.select().from(products).where(eq(products.id, variant.productId));
+    // Fase 2: busca todos os produtos das variantes de uma vez (evita N+1).
+    const productIds = [...new Set(decremented.map((d) => d.variant.productId))];
+    const productList = await tx.select().from(products).where(inArray(products.id, productIds));
+    const productById = new Map(productList.map((p) => [p.id, p]));
+
+    // Fase 3: valida disponibilidade e monta os itens / subtotal.
+    let subtotal = 0;
+    const itemsToInsert = decremented.map(({ variant, quantity }) => {
+      const product = productById.get(variant.productId);
       if (!product || !product.active) {
-        throw new Error(`Produto indisponível para a variante ${item.variantId}`);
+        throw new Error(`Produto indisponível para a variante ${variant.id}`);
       }
-
       const unitPrice = variant.price ?? product.basePrice;
-      const lineTotal = unitPrice * item.quantity;
+      const lineTotal = unitPrice * quantity;
       subtotal += lineTotal;
-      itemsToInsert.push({
+      return {
         productId: product.id,
         variantId: variant.id,
         productName: product.name,
         variantLabel: buildVariantLabel(variant.size, variant.color),
         unitPrice,
-        quantity: item.quantity,
+        quantity,
         lineTotal,
-      });
-    }
+      };
+    });
 
     const total = subtotal + shippingFee;
     const pixPayload = buildOrderPix(total, pixTxid);
