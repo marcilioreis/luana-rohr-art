@@ -1,8 +1,8 @@
 # Jornada de compra — diagnóstico e redesenho (carrinho → PIX)
 
-> **Status:** documento de **referência / design**, discutido em 2026-11-30. **Ainda não
-> executado.** Registra o diagnóstico de conversão da jornada atual, as decisões de redesenho já
-> tomadas e um plano de execução por atos. Complementa o `HANDOVER.md` (estado do projeto) e o
+> **Status (2026-11-30):** **Atos 2 e 3 implementados** (commits `a7d0020` e `b8b33ef`). Falta o
+> **Ato 1** (refinos do carrinho). Registra o diagnóstico de conversão da jornada, as decisões de
+> redesenho e um plano de execução por atos. Complementa o `HANDOVER.md` (estado do projeto) e o
 > `CLAUDE.md` (arquitetura). Escopo: **do carrinho ao PIX** — `CartDrawer` → `CheckoutPage` →
 > `PixPayment`.
 
@@ -99,7 +99,8 @@ Já bom: QR + copia-e-cola + passo-a-passo + link de rastreio pro convidado. Lac
 - **Polling do status** do pedido (RTK Query `pollingInterval`): quando o admin confirmar, a tela
   vira **"Pagamento confirmado ✓"** sozinha.
 - **Expectativa de prazo**: "Costumamos confirmar em até 24h. Você será avisada por e-mail."
-- Garantir que o **link de rastreio do convidado vá também no e-mail** de confirmação.
+- **E-mail de confirmação** (⚠️ não existia — só havia e-mail de reset de senha): criado do zero em
+  `shared/email/order-confirmation.ts`, com PIX + resumo + **link de rastreio do convidado**.
 
 ## 6. Acessibilidade e mobile (transversais)
 - `prefers-reduced-motion` respeitado na camada de efeitos (há regra em `index.css` — reconferir
@@ -108,19 +109,27 @@ Já bom: QR + copia-e-cola + passo-a-passo + link de rastreio pro convidado. Lac
   erros.
 - Alvos de toque ≥ 44px; sticky bar não pode cobrir o último campo.
 
-## 7. Decisões ainda abertas
-- **Default da modalidade = retirada?** Dado o público local, retirada pode ser o default em vez de
-  entrega. Risco: quem quer entrega precisa trocar. A decidir.
-- **Empurrão de retirada no carrinho** — quão enfático sem parecer que "só tem retirada".
-- **Cadência do polling** do PIX e comportamento se passar de 24h (ex.: "ainda confirmando —
-  qualquer dúvida, chame no WhatsApp").
+## 7. Decisões
+- ✅ **Default da modalidade = retirada** (público local). Quem quer entrega troca em 1 clique.
+- ✅ **Cadência do polling = 15s** com `skipPollingIfUnfocused`; após o pagamento os GETs são
+  idempotentes (sem estado/efeito para parar).
+- ⬜ **Empurrão de retirada no carrinho** — quão enfático sem parecer que "só tem retirada". *(Ato 1.)*
+- ⬜ **Comportamento se passar de 24h** sem confirmação (ex.: "ainda confirmando — chame no
+  WhatsApp"). Hoje a copy promete "até 24h"; não há estado especial de atraso.
 
-## 8. Execução por atos (quando for a hora)
+## 8. Execução por atos
 Ordem sugerida por impacto/custo:
-1. **Cirúrgico, alto impacto (sem novo estado):** autofill/a11y + `Label htmlFor`; validação inline;
-   degradação graciosa do frete; sticky mobile; bloco de confiança; miniaturas no resumo. — *Ato 2.*
-2. **Guest-first** (remove a tela de escolha; ajusta o fluxo de navegação). — *Ato 2.*
-3. **Polling + "pagamento confirmado"** e prazo de 24h; link de rastreio no e-mail. — *Ato 3.*
-4. **Refinos do carrinho** (contagem, continuar comprando, microcópia de frete). — *Ato 1.*
+1. ✅ **Cirúrgico, alto impacto:** autofill/a11y + `Label htmlFor`; validação inline; degradação
+   graciosa do frete; sticky mobile; bloco de confiança; miniaturas no resumo. — *Ato 2* (`a7d0020`).
+2. ✅ **Guest-first** (remove a tela de escolha; link "entrar" inline) + **retirada como default**. —
+   *Ato 2* (`a7d0020`).
+3. ✅ **Polling + "pagamento confirmado"** nas telas de pedido (convidado e logado), prazo de 24h no
+   PixPayment, e **e-mail de confirmação criado do zero** (não existia; `shared/email/order-confirmation.ts`,
+   best-effort, com PIX + link de rastreio). — *Ato 3* (`b8b33ef`).
+4. ⬜ **Refinos do carrinho** (contagem, continuar comprando, microcópia de frete). — *Ato 1* (pendente).
 
-> Cada item é incremental e cobrível por E2E (`tests/specs/store.spec.ts` já exercita o checkout).
+> Cada item é incremental e cobrível por E2E (`tests/specs/store.spec.ts`); o spec foi atualizado ao
+> novo fluxo (guest-first + retirada default) no Ato 2.
+>
+> **Dependência de produção (Ato 3):** o e-mail reutiliza o transporte SMTP do reset de senha
+> (`shared/email/transport.ts`) — requer `SMTP_HOST/PORT/USER/PASS/SMTP_FROM` configurados no Render.
