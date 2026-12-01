@@ -317,6 +317,11 @@ o **laranja** e deixe **SSL/TLS = Full (strict)**.
 **Variáveis (dashboard do Render):**
 - Backend: `FRONTEND_URL=https://luanarohr.art,https://www.luanarohr.art` ·
   `BETTER_AUTH_URL=https://api.luanarohr.art`
+
+> ⚠️ **`BETTER_AUTH_URL` é a RAIZ do backend, SEM caminho** — nunca `.../api` (nem barra final).
+> O Better Auth usa o caminho do `baseURL` como *basePath*; com `/api` ele registra as rotas em
+> `/api/*` e **todas** as rotas `/api/auth/*` passam a dar **404** (login quebrado), mesmo com o
+> resto da API (`/api/products` etc.) funcionando normalmente. Já aconteceu uma vez.
 - Frontend: `VITE_API_URL=https://api.luanarohr.art` (sem `/api`, sem barra final — o app
   adiciona `/api`). **Redeploy com clear build cache** (é inlined no build).
 

@@ -55,8 +55,12 @@ services:
         sync: false
       - key: BETTER_AUTH_SECRET
         generateValue: true
-      # URL pública do backend. Custom: https://api.luanarohr.art
-      # (ou https://luana-rohr-art-api.onrender.com se não usar subdomínio).
+      # URL pública do backend — a RAIZ, SEM caminho. Custom: https://api.luanarohr.art
+      # (ou https://luana-rohr-art-api.onrender.com sem subdomínio).
+      # ⚠️ NÃO acrescente /api (nem barra final). O Better Auth usa o caminho do
+      # baseURL como basePath; com /api ele monta as rotas em /api/* e TODAS as
+      # rotas de auth (/api/auth/*) passam a dar 404 — login quebrado, embora o
+      # restante da API funcione.
       - key: BETTER_AUTH_URL
         sync: false
       # Origens do FRONTEND (CORS + trustedOrigins). Aceita LISTA por vírgula —
