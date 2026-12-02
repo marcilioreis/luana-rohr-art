@@ -8,6 +8,21 @@ export interface Collection {
   active: boolean;
 }
 
+// Coleção no painel admin (com contagem de produtos)
+export interface AdminCollection extends Collection {
+  productCount: number;
+  createdAt?: string;
+}
+
+export interface CollectionPayload {
+  title: string;
+  slug?: string;
+  subtitle?: string | null;
+  accent?: "blue" | "red";
+  sortOrder?: number;
+  active?: boolean;
+}
+
 export interface ProductImage {
   id: number;
   url: string;

@@ -12,6 +12,7 @@ import type {
   InsertProduct,
   InsertProductVariant,
   InsertProductImage,
+  InsertCollection,
 } from '../../shared/db/schema/products.js';
 import { cached, cacheDel } from '../../shared/redis/cache.js';
 import { pickRelatedIds } from './related.logic.js';
@@ -34,6 +35,84 @@ const resolveCollectionId = async (slug: string): Promise<number | null> => {
     .from(collections)
     .where(eq(collections.slug, slug));
   return row?.id ?? null;
+};
+
+// ---------- Gestão de coleções (admin) ----------
+// Lista todas as coleções (inclui inativas) com a contagem de produtos de cada uma.
+export const listCollectionsAdmin = async () => {
+  const rows = await db
+    .select()
+    .from(collections)
+    .orderBy(asc(collections.sortOrder), asc(collections.id));
+  return Promise.all(
+    rows.map(async (c) => {
+      const [{ count }] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(products)
+        .where(eq(products.collectionId, c.id));
+      return { ...c, productCount: count };
+    })
+  );
+};
+
+export const getCollectionByIdAdmin = async (id: number) => {
+  const [collection] = await db.select().from(collections).where(eq(collections.id, id));
+  return collection ?? null;
+};
+
+// Garante slug único na tabela de coleções (sufixa -2, -3… se preciso).
+const ensureUniqueCollectionSlug = async (base: string, ignoreId?: number): Promise<string> => {
+  const slug = base || 'colecao';
+  let candidate = slug;
+  let i = 1;
+  for (;;) {
+    const [existing] = await db
+      .select({ id: collections.id })
+      .from(collections)
+      .where(eq(collections.slug, candidate));
+    if (!existing || existing.id === ignoreId) return candidate;
+    i += 1;
+    candidate = `${slug}-${i}`;
+  }
+};
+
+export const createCollection = async (
+  data: Omit<InsertCollection, 'slug'> & { slug?: string }
+) => {
+  const slug = await ensureUniqueCollectionSlug(
+    data.slug ? slugify(data.slug) : slugify(data.title)
+  );
+  const [collection] = await db
+    .insert(collections)
+    .values({ ...data, slug })
+    .returning();
+  return collection;
+};
+
+export const updateCollection = async (id: number, data: Partial<InsertCollection>) => {
+  const patch = { ...data };
+  if (patch.slug) patch.slug = await ensureUniqueCollectionSlug(slugify(patch.slug), id);
+  const [collection] = await db
+    .update(collections)
+    .set(patch)
+    .where(eq(collections.id, id))
+    .returning();
+  return collection ?? null;
+};
+
+// Remove a coleção. O FK de products.collection_id é ON DELETE SET NULL, então os
+// produtos ficam "sem coleção" (não são apagados). Invalida o cache de relacionados
+// dos produtos afetados, pois a cascata "mesma coleção" muda.
+export const removeCollection = async (id: number) => {
+  const affected = await db
+    .select({ id: products.id })
+    .from(products)
+    .where(eq(products.collectionId, id));
+  const [deleted] = await db.delete(collections).where(eq(collections.id, id)).returning();
+  if (deleted) {
+    await Promise.all(affected.map((p) => cacheDel(`related:${p.id}`)));
+  }
+  return deleted ?? null;
 };
 
 export const slugify = (value: string): string =>

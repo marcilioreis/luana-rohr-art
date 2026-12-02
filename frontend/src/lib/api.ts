@@ -60,6 +60,8 @@ export const api = createApi({
     "Product",
     "AdminProduct",
     "RelatedProduct",
+    "Collection",
+    "AdminCollection",
     "Order",
     "AdminOrder",
     "Cart",

@@ -40,6 +40,12 @@ const AdminProductList = lazyPage(
 const AdminProductFormWrapper = lazyPage(
   () => import("../features/admin/products/AdminProductFormWrapper"),
 );
+const AdminCollectionList = lazyPage(
+  () => import("../features/admin/collections/AdminCollectionList"),
+);
+const AdminCollectionFormWrapper = lazyPage(
+  () => import("../features/admin/collections/AdminCollectionFormWrapper"),
+);
 const AdminOrderList = lazyPage(
   () => import("../features/admin/orders/AdminOrderList"),
 );
@@ -99,6 +105,9 @@ export const router = createBrowserRouter([
           { path: "produtos", element: AdminProductList },
           { path: "produtos/novo", element: AdminProductFormWrapper },
           { path: "produtos/:id/editar", element: AdminProductFormWrapper },
+          { path: "colecoes", element: AdminCollectionList },
+          { path: "colecoes/novo", element: AdminCollectionFormWrapper },
+          { path: "colecoes/:id/editar", element: AdminCollectionFormWrapper },
           { path: "pedidos", element: AdminOrderList },
           { path: "pedidos/:id", element: AdminOrderDetail },
           { path: "relatorios", element: SalesReport },

@@ -6,6 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import {
   LayoutDashboard,
   Shirt,
+  Layers,
   ShoppingBag,
   BarChart3,
   Users,
@@ -20,6 +21,7 @@ interface SidebarProps {
 const links = [
   { to: "/admin", label: "Painel", icon: LayoutDashboard, end: true },
   { to: "/admin/produtos", label: "Produtos", icon: Shirt },
+  { to: "/admin/colecoes", label: "Coleções", icon: Layers },
   { to: "/admin/pedidos", label: "Pedidos", icon: ShoppingBag },
   { to: "/admin/relatorios", label: "Relatórios", icon: BarChart3 },
   { to: "/admin/users", label: "Usuários", icon: Users },

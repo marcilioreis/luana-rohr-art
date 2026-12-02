@@ -140,6 +140,89 @@ export const deleteProduct = async (req: Request, res: Response) => {
   }
 };
 
+// ========== COLEÇÕES (admin) ==========
+export const listCollectionsAdmin = async (_req: Request, res: Response) => {
+  try {
+    const items = await productService.listCollectionsAdmin();
+    res.json(items);
+  } catch (error) {
+    console.error('List collections (admin) error:', error);
+    res.status(500).json({ error: 'Falha ao listar coleções' });
+  }
+};
+
+export const getCollectionAdmin = async (req: Request, res: Response) => {
+  try {
+    const collection = await productService.getCollectionByIdAdmin(getNumericId(req.params.id));
+    if (!collection) return res.status(404).json({ error: 'Coleção não encontrada' });
+    res.json(collection);
+  } catch (error) {
+    console.error('Get collection (admin) error:', error);
+    res.status(500).json({ error: 'Falha ao obter coleção' });
+  }
+};
+
+export const createCollection = async (req: Request, res: Response) => {
+  try {
+    const collection = await productService.createCollection(req.body);
+    res.status(201).json(collection);
+
+    await db.insert(auditLogs).values({
+      userId: req.user!.id,
+      action: 'collection.create',
+      entityType: 'collection',
+      entityId: collection.id,
+      details: { title: collection.title },
+      ip: req.ip,
+    });
+  } catch (error) {
+    console.error('Create collection error:', error);
+    res.status(500).json({ error: 'Falha ao criar coleção' });
+  }
+};
+
+export const updateCollection = async (req: Request, res: Response) => {
+  try {
+    const id = getNumericId(req.params.id);
+    const collection = await productService.updateCollection(id, req.body);
+    if (!collection) return res.status(404).json({ error: 'Coleção não encontrada' });
+    res.json(collection);
+
+    await db.insert(auditLogs).values({
+      userId: req.user!.id,
+      action: 'collection.update',
+      entityType: 'collection',
+      entityId: id,
+      details: { title: collection.title },
+      ip: req.ip,
+    });
+  } catch (error) {
+    console.error('Update collection error:', error);
+    res.status(500).json({ error: 'Falha ao atualizar coleção' });
+  }
+};
+
+export const deleteCollection = async (req: Request, res: Response) => {
+  try {
+    const id = getNumericId(req.params.id);
+    const deleted = await productService.removeCollection(id);
+    if (!deleted) return res.status(404).json({ error: 'Coleção não encontrada' });
+    res.status(204).send();
+
+    await db.insert(auditLogs).values({
+      userId: req.user!.id,
+      action: 'collection.delete',
+      entityType: 'collection',
+      entityId: id,
+      details: { title: deleted.title },
+      ip: req.ip,
+    });
+  } catch (error) {
+    console.error('Delete collection error:', error);
+    res.status(500).json({ error: 'Falha ao excluir coleção' });
+  }
+};
+
 // ========== PRODUTOS RELACIONADOS (admin) ==========
 export const getRelatedAdmin = async (req: Request, res: Response) => {
   try {

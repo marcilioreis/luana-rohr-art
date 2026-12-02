@@ -10,6 +10,8 @@ import {
   createVariantSchema,
   updateVariantSchema,
   setRelatedProductsSchema,
+  createCollectionSchema,
+  updateCollectionSchema,
 } from '../../shared/validation/schemas.js';
 import * as controller from './products.controller.js';
 
@@ -31,6 +33,33 @@ const manage = [authenticate, loadPermissions, authorize('product:manage')];
  */
 router.get('/manage', ...manage, controller.listProductsAdmin);
 router.get('/manage/:id', ...manage, controller.getProductAdmin);
+
+// ---------- Coleções (admin) — antes de /:slug para evitar colisão ----------
+/**
+ * @openapi
+ * /api/products/collections/manage:
+ *   get:
+ *     summary: Listar todas as coleções (admin, inclui inativas + contagem de produtos)
+ *     tags: [Produtos]
+ *     security: [{ cookieAuth: [] }]
+ *     responses:
+ *       200: { description: Lista de coleções }
+ */
+router.get('/collections/manage', ...manage, controller.listCollectionsAdmin);
+router.get('/collections/manage/:id', ...manage, controller.getCollectionAdmin);
+router.post(
+  '/collections',
+  ...manage,
+  validateBody(createCollectionSchema),
+  controller.createCollection
+);
+router.put(
+  '/collections/:id',
+  ...manage,
+  validateBody(updateCollectionSchema),
+  controller.updateCollection
+);
+router.delete('/collections/:id', ...manage, controller.deleteCollection);
 
 // Produtos relacionados (curadoria manual)
 router.get('/manage/:id/related', ...manage, controller.getRelatedAdmin);

@@ -59,6 +59,30 @@ export const setRelatedProductsSchema = z.object({
   relatedIds: z.array(z.number().int().positive()).max(50, 'Máximo de 50 produtos relacionados'),
 });
 
+// ================== COLEÇÕES ==================
+export const createCollectionSchema = z.object({
+  title: z.string().min(1, 'Título é obrigatório'),
+  // Slug opcional: gerado a partir do título quando ausente.
+  slug: z.string().min(1).optional(),
+  subtitle: z.string().optional().nullable(),
+  accent: z.enum(['blue', 'red']).optional().default('blue'),
+  sortOrder: z.number().int().optional().default(0),
+  active: z.boolean().optional().default(true),
+});
+
+export const updateCollectionSchema = z
+  .object({
+    title: z.string().min(1).optional(),
+    slug: z.string().min(1).optional(),
+    subtitle: z.string().optional().nullable(),
+    accent: z.enum(['blue', 'red']).optional(),
+    sortOrder: z.number().int().optional(),
+    active: z.boolean().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'Nenhum campo para atualizar',
+  });
+
 export const createVariantSchema = variantSchema;
 export const updateVariantSchema = z
   .object({

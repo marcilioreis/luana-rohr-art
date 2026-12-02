@@ -8,6 +8,8 @@ import type {
   VariantPayload,
   ProductImage,
   Collection,
+  AdminCollection,
+  CollectionPayload,
   AdminRelatedProduct,
 } from "./products.types";
 
@@ -16,6 +18,7 @@ export const productsApi = api.injectEndpoints({
     // ---- Público ----
     getCollections: builder.query<Collection[], void>({
       query: () => "/products/collections",
+      providesTags: ["Collection"],
     }),
     getFeaturedProduct: builder.query<ProductListItem | null, void>({
       query: () => "/products/featured",
@@ -96,6 +99,49 @@ export const productsApi = api.injectEndpoints({
       invalidatesTags: ["RelatedProduct"],
     }),
 
+    // Coleções (admin)
+    getAdminCollections: builder.query<AdminCollection[], void>({
+      query: () => "/products/collections/manage",
+      providesTags: ["AdminCollection"],
+    }),
+    getAdminCollection: builder.query<AdminCollection, number>({
+      query: (id) => `/products/collections/manage/${id}`,
+      providesTags: (_r, _e, id) => [{ type: "AdminCollection", id }],
+    }),
+    createCollection: builder.mutation<AdminCollection, CollectionPayload>({
+      query: (body) => ({ url: "/products/collections", method: "POST", body }),
+      invalidatesTags: ["AdminCollection", "Collection"],
+    }),
+    updateCollection: builder.mutation<
+      AdminCollection,
+      { id: number; body: Partial<CollectionPayload> }
+    >({
+      query: ({ id, body }) => ({
+        url: `/products/collections/${id}`,
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: (_r, _e, { id }) => [
+        { type: "AdminCollection", id },
+        "AdminCollection",
+        "Collection",
+        "Product",
+      ],
+    }),
+    deleteCollection: builder.mutation<void, number>({
+      query: (id) => ({
+        url: `/products/collections/${id}`,
+        method: "DELETE",
+      }),
+      // Apagar uma coleção zera o collectionId dos produtos (FK SET NULL).
+      invalidatesTags: [
+        "AdminCollection",
+        "Collection",
+        "Product",
+        "AdminProduct",
+      ],
+    }),
+
     // Variantes
     createVariant: builder.mutation<
       ProductVariant,
@@ -173,6 +219,11 @@ export const productsApi = api.injectEndpoints({
 
 export const {
   useGetCollectionsQuery,
+  useGetAdminCollectionsQuery,
+  useGetAdminCollectionQuery,
+  useCreateCollectionMutation,
+  useUpdateCollectionMutation,
+  useDeleteCollectionMutation,
   useGetFeaturedProductQuery,
   useGetProductsQuery,
   useGetProductBySlugQuery,
