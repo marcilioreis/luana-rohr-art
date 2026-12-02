@@ -53,8 +53,8 @@ export default function HomePage() {
               Arte é expressão. <br />É afeto. Manifesto!
             </h1>
             <p className="mx-auto mt-5 max-w-md text-muted-foreground md:mx-0">
-              Criações autorais que atravessam símbolos, sentimentos e
-              posicionamentos, ganhando vida em diferentes formas e suportes.
+              Criações que atravessam símbolos, sentimentos e posicionamentos,
+              ganhando vida em diferentes formas e suportes.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
               <Button asChild size="lg">
@@ -91,9 +91,6 @@ export default function HomePage() {
       <Reveal as="section" className="mx-auto max-w-6xl px-4 py-16">
         <div className="mb-8 text-center">
           <h2 className="text-2xl font-medium tracking-tight">Coleções</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Entradas pela obra — não só pelo produto.
-          </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           {collections.map((c) => (

@@ -126,10 +126,6 @@ export default function StoreLayout() {
             <p className="font-heading text-xl">
               Arte é expressão. É afeto. Manifesto!
             </p>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Criações autorais que atravessam símbolos, sentimentos e
-              posicionamentos, ganhando vida em diferentes formas e suportes.
-            </p>
             <a
               href="https://www.instagram.com/luanarohrart/"
               target="_blank"

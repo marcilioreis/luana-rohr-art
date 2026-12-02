@@ -318,10 +318,13 @@ o **laranja** e deixe **SSL/TLS = Full (strict)**.
 - Backend: `FRONTEND_URL=https://luanarohr.art,https://www.luanarohr.art` ·
   `BETTER_AUTH_URL=https://api.luanarohr.art`
 
-> ⚠️ **`BETTER_AUTH_URL` é a RAIZ do backend, SEM caminho** — nunca `.../api` (nem barra final).
-> O Better Auth usa o caminho do `baseURL` como *basePath*; com `/api` ele registra as rotas em
-> `/api/*` e **todas** as rotas `/api/auth/*` passam a dar **404** (login quebrado), mesmo com o
-> resto da API (`/api/products` etc.) funcionando normalmente. Já aconteceu uma vez.
+> ⚠️ **`BETTER_AUTH_URL` é UMA URL única, a RAIZ do backend** — **não** é lista por vírgula (ao
+> contrário do `FRONTEND_URL`) e **não** leva caminho (`.../api`) nem barra final. O Better Auth usa
+> o host/caminho do `baseURL` como *basePath*; uma **vírgula** (ex.: `https://api.luanarohr.art,https://...onrender.com`
+> → pathname `//...onrender.com`) **ou** um `/api` geram um basePath malformado e **todas** as rotas
+> `/api/auth/*` passam a dar **404** (login quebrado), mesmo com o resto da API funcionando. Já
+> aconteceu: é o mesmo erro do `VITE_API_URL`. **Regra geral: `FRONTEND_URL` = lista; `VITE_API_URL`
+> e `BETTER_AUTH_URL` = URL única.**
 - Frontend: `VITE_API_URL=https://api.luanarohr.art` (sem `/api`, sem barra final — o app
   adiciona `/api`). **Redeploy com clear build cache** (é inlined no build).
 

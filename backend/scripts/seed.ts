@@ -123,24 +123,17 @@ async function seed() {
     .insert(schema.collections)
     .values([
       {
-        slug: 'mandalas',
-        title: 'Mandalas',
-        subtitle: 'Geometria e meditação em cada traço.',
-        accent: 'blue',
-        sortOrder: 1,
-      },
-      {
-        slug: 'manifesto',
-        title: 'Manifesto',
+        slug: 'arte-para-vestir',
+        title: 'Arte para vestir',
         subtitle: 'Arte que toma posição.',
         accent: 'red',
         sortOrder: 2,
       },
       {
-        slug: 'pinturas',
-        title: 'Pinturas',
-        subtitle: 'Do quadro para a camiseta.',
-        accent: 'blue',
+        slug: 'manifesto',
+        title: 'Manifesto',
+        subtitle: 'Tudo vira arte',
+        accent: 'red',
         sortOrder: 3,
       },
     ])

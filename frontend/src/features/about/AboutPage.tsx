@@ -32,10 +32,6 @@ export default function AboutPage() {
           <h1 className="text-4xl font-medium tracking-tight md:text-5xl">
             Luana Rohr
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-            Artista visual, ilustradora e agente de cultura. Arte autoral entre
-            a aquarela, o traço minimalista e as mandalas.
-          </p>
         </div>
       </section>
 
@@ -68,9 +64,9 @@ export default function AboutPage() {
           <p>
             Sua produção transita entre diferentes linguagens, técnicas e
             suportes, explorando o universo simbólico e as relações entre o
-            consciente e o inconsciente. Das mandalas às pinturas e ilustrações
-            autorais, busca traduzir emoções, inquietações e posicionamentos em
-            cores e formas que convidam a outras maneiras de perceber o mundo.
+            consciente e o inconsciente. Das mandalas às pinturas e ilustrações,
+            busca traduzir emoções, inquietações e posicionamentos em cores e
+            formas que convidam a outras maneiras de perceber o mundo.
           </p>
           <p>
             Sua trajetória também é atravessada por experiências coletivas,
