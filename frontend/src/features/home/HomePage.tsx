@@ -39,11 +39,13 @@ export default function HomePage() {
       <section className="relative overflow-hidden border-b bg-gradient-to-b from-accent/40 to-background">
         {/* Wrapper externo centraliza; o ref interno recebe o translate3d do
             parallax (sem brigar com o -translate-y-1/2 de centralização). */}
-        <div className="pointer-events-none absolute -left-50 top-1/2 h-[30rem] w-[30rem] -translate-y-1/2 -z-1">
+        <div className="pointer-events-none absolute top-1/2 h-[34rem] w-[30rem] -translate-y-1/2 -z-1">
           <div ref={heroParallax} className="h-full w-full">
-            <MandalaFlower
-              strokeWidth={1.5}
-              className="h-full w-full text-brand-red/40"
+            <img
+              src="/sangrala.png"
+              alt="Luana Rohr"
+              className="h-full w-full object-cover"
+              loading="lazy"
             />
           </div>
         </div>
@@ -64,7 +66,9 @@ export default function HomePage() {
                 <Link to="/loja">Explorar obras</Link>
               </Button>
               <Button asChild variant="outline" size="lg">
-                <Link to="/loja?colecao=manifesto">Arte para vestir</Link>
+                <Link to="/loja?colecao=arte-para-vestir">
+                  Arte para vestir
+                </Link>
               </Button>
             </div>
           </div>

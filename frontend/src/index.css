@@ -72,7 +72,9 @@
   /* Variante "tinta" (azul-escuro). Alternada pelo ThemeProvider. */
   color-scheme: dark;
 
-  --background: oklch(0.2 0.018 275); /* ≈ #14161E — espelhado em lib/theme.ts */
+  --background: oklch(
+    0.2 0.018 275
+  ); /* ≈ #14161E — espelhado em lib/theme.ts */
   --foreground: oklch(0.96 0.006 83);
   --card: oklch(0.24 0.02 275);
   --card-foreground: oklch(0.96 0.006 83);
