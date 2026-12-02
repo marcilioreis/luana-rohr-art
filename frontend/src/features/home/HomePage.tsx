@@ -39,7 +39,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden border-b bg-gradient-to-b from-accent/40 to-background">
         {/* Wrapper externo centraliza; o ref interno recebe o translate3d do
             parallax (sem brigar com o -translate-y-1/2 de centralização). */}
-        <div className="pointer-events-none absolute top-1/2 h-[34rem] w-[30rem] -translate-y-1/2 -z-1">
+        <div className="pointer-events-none absolute md:top-1/2 md:h-[34rem] md:w-[30rem] md:-translate-y-1/2 -z-1">
           <div ref={heroParallax} className="h-full w-full">
             <img
               src="/sangrala.png"
