@@ -1,12 +1,12 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAppSelector } from "../../app/hooks";
+import { selectIsAdmin } from "./authSlice";
 import Header from "@/components/layout/Header";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 
 export default function AdminRoute() {
-  const { isAuthenticated, isLoading, roles, permissions } = useAppSelector(
-    (state) => state.auth,
-  );
+  const { isAuthenticated, isLoading } = useAppSelector((state) => state.auth);
+  const isAdmin = useAppSelector(selectIsAdmin);
 
   if (isLoading) {
     return (
@@ -19,11 +19,6 @@ export default function AdminRoute() {
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
-
-  const isAdmin =
-    roles.includes("admin") ||
-    permissions.includes("product:manage") ||
-    permissions.includes("order:manage");
 
   if (!isAdmin) {
     return (

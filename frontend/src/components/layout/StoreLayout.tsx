@@ -6,11 +6,12 @@ import {
   openCart,
   setCartOpen,
 } from "@/features/cart/cartSlice";
+import { selectIsAdmin } from "@/features/auth/authSlice";
 import CartDrawer from "@/features/cart/CartDrawer";
 import { Mandala, MandalaStar } from "@/components/brand/Mandala";
 import { Button } from "@/components/ui/button";
 import ThemeToggle from "@/components/theme/ThemeToggle";
-import { ShoppingBag, User } from "lucide-react";
+import { ShoppingBag, User, ShieldCheck } from "lucide-react";
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -36,6 +37,7 @@ export default function StoreLayout() {
   const cartOpen = useAppSelector(selectCartOpen);
   const cartCount = useAppSelector(selectCartCount);
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
+  const isAdmin = useAppSelector(selectIsAdmin);
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `text-sm transition-colors hover:text-primary ${
@@ -135,6 +137,14 @@ export default function StoreLayout() {
               <InstagramIcon className="h-4 w-4" />
               @luanarohrart
             </a>
+            {isAdmin && (
+              <Button asChild variant="outline" size="sm" className="mt-2">
+                <Link to="/admin" data-testid="footer-admin-link">
+                  <ShieldCheck className="h-4 w-4" />
+                  Painel admin
+                </Link>
+              </Button>
+            )}
           </div>
           <div className="mt-8 flex flex-col items-center gap-1 border-t pt-6 text-xs text-muted-foreground sm:flex-row sm:justify-between">
             <p>© {new Date().getFullYear()} Luana Rohr Art</p>

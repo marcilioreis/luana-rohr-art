@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useLocation, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { useLoginMutation } from "./authApi";
+import { useLoginMutation, useLazyGetCurrentUserQuery } from "./authApi";
+import { isAdminFrom } from "./authSlice";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,6 +21,7 @@ export default function Login() {
   const [errorMsg, setErrorMsg] = useState("");
   const location = useLocation();
   const [login, { isLoading }] = useLoginMutation();
+  const [fetchSession] = useLazyGetCurrentUserQuery();
 
   const from = (location.state as { from?: string } | null)?.from || "/";
 
@@ -28,8 +30,24 @@ export default function Login() {
     setErrorMsg("");
     try {
       await login({ email, password }).unwrap();
+
+      // Destino: respeita a rota de origem (ex.: checkout) quando houver;
+      // caso contrário, decide pelo papel do usuário — admin vai para /admin,
+      // cliente vai para /conta/pedidos.
+      let target = from;
+      if (from === "/") {
+        try {
+          const session = await fetchSession().unwrap();
+          target = isAdminFrom(session.roles, session.permissions)
+            ? "/admin"
+            : "/conta/pedidos";
+        } catch {
+          target = "/conta/pedidos";
+        }
+      }
+
       // Recarrega para que SessionBootstrap busque a sessão enriquecida (roles/permissões)
-      window.location.assign(from);
+      window.location.assign(target);
     } catch (err) {
       const error = err as { data?: string; message?: string };
       setErrorMsg(error.data || error.message || "Falha no login.");

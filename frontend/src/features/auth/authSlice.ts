@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
+import type { RootState } from "../../app/store";
 import type { User } from "./authApi";
 
 interface AuthState {
@@ -53,4 +54,17 @@ const authSlice = createSlice({
 });
 
 export const { setCredentials, logout, setLoading } = authSlice.actions;
+
+/** Verdadeiro se roles/permissões indicam acesso à administração da loja. */
+export const isAdminFrom = (
+  roles: string[] = [],
+  permissions: string[] = [],
+): boolean =>
+  roles.includes("admin") ||
+  permissions.includes("product:manage") ||
+  permissions.includes("order:manage");
+
+export const selectIsAdmin = (state: RootState): boolean =>
+  isAdminFrom(state.auth.roles, state.auth.permissions);
+
 export default authSlice.reducer;
