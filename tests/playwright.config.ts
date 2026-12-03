@@ -40,10 +40,12 @@ export default defineConfig({
         storageState: STORAGE_STATE,  // reutiliza sessão
       },
     },
-    // Testes que rodam sem autenticação (loja pública + auth)
+    // Testes que rodam sem autenticação (loja pública + auth).
+    // promo.spec cria o produto via token de admin na API, mas a PDP/checkout
+    // são visitados como convidado — logo roda sem storageState.
     {
       name: 'public',
-      testMatch: ['store.spec.ts', 'auth.spec.ts'],
+      testMatch: ['store.spec.ts', 'auth.spec.ts', 'promo.spec.ts'],
     },
   ],
 

@@ -51,6 +51,9 @@ export default function AdminProductForm({ product }: Props) {
   const [name, setName] = useState(product?.name ?? "");
   const [slug, setSlug] = useState(product?.slug ?? "");
   const [basePrice, setBasePrice] = useState(String(product?.basePrice ?? ""));
+  const [promoPrice, setPromoPrice] = useState(
+    product?.promoPrice != null ? String(product.promoPrice) : "",
+  );
   const [description, setDescription] = useState(product?.description ?? "");
   const [active, setActive] = useState(product?.active ?? true);
   const [featured, setFeatured] = useState(product?.featured ?? false);
@@ -91,6 +94,21 @@ export default function AdminProductForm({ product }: Props) {
     return Object.keys(cs).length ? cs : null;
   };
 
+  // Converte o campo de preço promocional em número ou null; valida contra o base.
+  const parsePromoPrice = (base: number): number | null | false => {
+    if (!promoPrice.trim()) return null;
+    const value = Number(promoPrice);
+    if (!(value > 0)) {
+      toast.error("Preço promocional inválido.");
+      return false;
+    }
+    if (value >= base) {
+      toast.error("Preço promocional deve ser menor que o preço base.");
+      return false;
+    }
+    return value;
+  };
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     const price = Number(basePrice);
@@ -98,6 +116,8 @@ export default function AdminProductForm({ product }: Props) {
       toast.error("Informe nome e preço base válido.");
       return;
     }
+    const promo = parsePromoPrice(price);
+    if (promo === false) return;
     const variants = newVariants
       .filter((v) => v.size.trim())
       .map((v) => ({
@@ -111,6 +131,7 @@ export default function AdminProductForm({ product }: Props) {
         name: name.trim(),
         slug: slug.trim() || undefined,
         basePrice: price,
+        promoPrice: promo,
         description: description.trim() || null,
         active,
         featured,
@@ -131,6 +152,8 @@ export default function AdminProductForm({ product }: Props) {
   const handleSaveFields = async () => {
     if (!product) return;
     const price = Number(basePrice);
+    const promo = parsePromoPrice(price);
+    if (promo === false) return;
     try {
       await updateProduct({
         id: product.id,
@@ -138,6 +161,7 @@ export default function AdminProductForm({ product }: Props) {
           name: name.trim(),
           slug: slug.trim() || undefined,
           basePrice: price,
+          promoPrice: promo,
           description: description.trim() || null,
           active,
           featured,
@@ -244,15 +268,33 @@ export default function AdminProductForm({ product }: Props) {
               required
             />
           </div>
-          <div className="flex items-end gap-2">
-            <Switch
-              checked={active}
-              onCheckedChange={setActive}
-              id="prod-active"
+          <div className="space-y-2">
+            <Label htmlFor="prod-promo-price">Preço promocional (R$)</Label>
+            <Input
+              id="prod-promo-price"
+              type="number"
+              step="0.01"
+              value={promoPrice}
+              onChange={(e) => setPromoPrice(e.target.value)}
+              data-testid="prod-promo-price"
+              placeholder="opcional"
             />
-            <Label htmlFor="prod-active">Ativo</Label>
           </div>
         </div>
+        <div className="flex items-center gap-2 rounded-lg border bg-muted/30 p-3">
+          <Switch
+            checked={active}
+            onCheckedChange={setActive}
+            id="prod-active"
+          />
+          <Label htmlFor="prod-active" className="cursor-pointer">
+            Ativo
+          </Label>
+        </div>
+        <p className="-mt-2 text-xs text-muted-foreground">
+          Preço promocional: quando preenchido e menor que o preço base, a loja
+          mostra “De/Por”. Deixe em branco para não ter promoção.
+        </p>
         <div className="space-y-2">
           <Label htmlFor="prod-collection">Coleção</Label>
           <select
@@ -570,6 +612,9 @@ function VariantEditRow({
   const [price, setPrice] = useState(
     variant.price != null ? String(variant.price) : "",
   );
+  const [promoPrice, setPromoPrice] = useState(
+    variant.promoPrice != null ? String(variant.promoPrice) : "",
+  );
 
   const handleSave = async () => {
     if (!size.trim()) {
@@ -581,6 +626,17 @@ function VariantEditRow({
       toast.error("Preço inválido.");
       return;
     }
+    const promoNum = promoPrice.trim() ? Number(promoPrice) : null;
+    if (promoNum != null && !(promoNum > 0)) {
+      toast.error("Preço promocional inválido.");
+      return;
+    }
+    // "De" da variante é seu price, ou o preço base do produto se não houver.
+    const regular = priceNum ?? undefined;
+    if (promoNum != null && regular != null && promoNum >= regular) {
+      toast.error("Preço promocional deve ser menor que o preço da variante.");
+      return;
+    }
     try {
       await updateVariant({
         variantId: variant.id,
@@ -590,6 +646,7 @@ function VariantEditRow({
           color: color.trim() || null,
           stock: Number(stock) || 0,
           price: priceNum,
+          promoPrice: promoNum,
         },
       }).unwrap();
       toast.success("Variante atualizada.");
@@ -633,6 +690,14 @@ function VariantEditRow({
         placeholder="Preço (opc.)"
         value={price}
         onChange={(e) => setPrice(e.target.value)}
+      />
+      <Input
+        className="w-24"
+        type="number"
+        step="0.01"
+        placeholder="Promo (opc.)"
+        value={promoPrice}
+        onChange={(e) => setPromoPrice(e.target.value)}
       />
       <Button type="button" size="sm" onClick={handleSave} disabled={saving}>
         {saving ? "..." : "Salvar"}

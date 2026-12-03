@@ -37,6 +37,9 @@ export const products = pgTable('products', {
   slug: varchar('slug', { length: 120 }).unique().notNull(),
   description: text('description'),
   basePrice: doublePrecision('base_price').notNull(),
+  // Preço promocional ("Por"): quando definido e menor que o preço vigente, a loja
+  // mostra "De/Por". null = sem promoção. Variantes podem sobrescrever (promoPrice).
+  promoPrice: doublePrecision('promo_price'),
   active: boolean('active').default(true).notNull(),
   // Produto em destaque no hero da Home (admin escolhe)
   featured: boolean('featured').default(false).notNull(),
@@ -66,6 +69,8 @@ export const productVariants = pgTable('product_variants', {
   sku: varchar('sku', { length: 60 }).unique(),
   // Preço opcional que sobrescreve o basePrice do produto
   price: doublePrecision('price'),
+  // Preço promocional opcional da variante; tem precedência sobre o do produto.
+  promoPrice: doublePrecision('promo_price'),
   stock: integer('stock').default(0).notNull(),
   active: boolean('active').default(true).notNull(),
 });

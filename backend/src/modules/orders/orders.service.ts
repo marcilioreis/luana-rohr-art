@@ -8,6 +8,7 @@ import { products, productVariants } from '../../shared/db/schema/products.js';
 import type { OrderEnriched } from '../../shared/db/schema/views.types.js';
 import { buildOrderPix } from '../../shared/pix/pix.js';
 import { getShippingFee } from '../../shared/shipping/shipping.js';
+import { computeEffectivePrice } from '../../shared/pricing/pricing.js';
 
 // Valores sentinela que significam "eixo de variação ausente" (compat. com
 // dados antigos cadastrados como "N/A" antes de a cor virar opcional).
@@ -148,7 +149,10 @@ export const createOrder = async (customerId: string | null, payload: CheckoutPa
       if (!product || !product.active) {
         throw new Error(`Produto indisponível para a variante ${variant.id}`);
       }
-      const unitPrice = variant.price ?? product.basePrice;
+      // Preço server-authoritative: o cliente não dita o valor. O preço promocional
+      // (De/Por) é recalculado aqui e gravado no snapshot do item.
+      const { regularPrice, effectivePrice } = computeEffectivePrice(product, variant);
+      const unitPrice = effectivePrice;
       const lineTotal = unitPrice * quantity;
       subtotal += lineTotal;
       return {
@@ -157,6 +161,7 @@ export const createOrder = async (customerId: string | null, payload: CheckoutPa
         productName: product.name,
         variantLabel: buildVariantLabel(variant.size, variant.color),
         unitPrice,
+        originalUnitPrice: regularPrice,
         quantity,
         lineTotal,
       };

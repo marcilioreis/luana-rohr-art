@@ -70,6 +70,9 @@ export const orderItems = pgTable('order_items', {
   productName: varchar('product_name', { length: 200 }).notNull(),
   variantLabel: varchar('variant_label', { length: 80 }),
   unitPrice: doublePrecision('unit_price').notNull(),
+  // Preço "cheio" (regular) no momento da compra. Igual a unitPrice quando não houve
+  // promoção; maior que unitPrice quando o item foi vendido com desconto (De/Por).
+  originalUnitPrice: doublePrecision('original_unit_price'),
   quantity: integer('quantity').notNull(),
   lineTotal: doublePrecision('line_total').notNull(),
 });

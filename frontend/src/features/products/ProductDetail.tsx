@@ -5,8 +5,9 @@ import { useGetProductBySlugQuery } from "./productsApi";
 import type { ProductVariant } from "./products.types";
 import { useAppDispatch } from "@/app/hooks";
 import { addItem, openCart } from "../cart/cartSlice";
-import { formatBRL } from "@/utils/format";
+import { computeEffectivePrice } from "@/utils/pricing";
 import { buildWhatsappLink, hasWhatsapp } from "@/utils/whatsapp";
+import PriceTag from "./PriceTag";
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -94,7 +95,8 @@ export default function ProductDetail() {
     );
   }
 
-  const price = selectedVariant?.price ?? product.basePrice;
+  // Preço efetivo (De/Por) da variante selecionada; recalcula a cada seleção.
+  const pricing = computeEffectivePrice(product, selectedVariant);
   const outOfStock = selectedVariant ? selectedVariant.stock <= 0 : false;
 
   // Rótulos dos eixos configuráveis por produto (ex.: "Dimensões" / "Material").
@@ -120,7 +122,8 @@ export default function ProductDetail() {
         // Usa o eixo derivado (null quando ausente) para não vazar sentinelas
         // como "N/A" de produtos ainda não sanitizados para o carrinho/pedido.
         color: hasColorAxis ? selectedVariant.color : null,
-        unitPrice: price,
+        // Carrinho usa o preço promocional; o checkout recalcula no servidor.
+        unitPrice: pricing.effectivePrice,
         image: product.images[0]?.url ?? null,
         quantity: 1,
         maxStock: selectedVariant.stock,
@@ -153,9 +156,12 @@ export default function ProductDetail() {
         {/* Detalhes */}
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{product.name}</h1>
-          <p className="mt-2 text-2xl font-semibold text-brand-red">
-            {product.priceOnRequest ? "Sob consulta" : formatBRL(price)}
-          </p>
+          <PriceTag
+            pricing={pricing}
+            priceOnRequest={product.priceOnRequest}
+            size="lg"
+            className="mt-2"
+          />
           {product.tags && product.tags.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-2">
               {product.tags.map((t) => (

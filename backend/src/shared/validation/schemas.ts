@@ -9,6 +9,7 @@ export const variantSchema = z.object({
   color: z.string().min(1).optional().nullable(),
   sku: z.string().optional(),
   price: z.number().gt(0).optional().nullable(),
+  promoPrice: z.number().gt(0, 'Preço promocional deve ser maior que zero').optional().nullable(),
   stock: z.number().int().min(0, 'Estoque não pode ser negativo').default(0),
   active: z.boolean().optional().default(true),
 });
@@ -20,20 +21,26 @@ export const imageSchema = z.object({
   order: z.number().int().optional(),
 });
 
-export const createProductSchema = z.object({
-  name: z.string().min(1, 'Nome é obrigatório'),
-  slug: z.string().min(1).optional(),
-  description: z.string().optional().nullable(),
-  basePrice: z.number().gt(0, 'Preço deve ser maior que zero'),
-  active: z.boolean().optional().default(true),
-  featured: z.boolean().optional(),
-  priceOnRequest: z.boolean().optional(),
-  collectionId: z.number().int().positive().nullable().optional(),
-  customStyle: z.unknown().optional(),
-  tags: z.array(z.string()).optional(),
-  variants: z.array(variantSchema).optional(),
-  images: z.array(imageSchema).optional(),
-});
+export const createProductSchema = z
+  .object({
+    name: z.string().min(1, 'Nome é obrigatório'),
+    slug: z.string().min(1).optional(),
+    description: z.string().optional().nullable(),
+    basePrice: z.number().gt(0, 'Preço deve ser maior que zero'),
+    promoPrice: z.number().gt(0, 'Preço promocional deve ser maior que zero').optional().nullable(),
+    active: z.boolean().optional().default(true),
+    featured: z.boolean().optional(),
+    priceOnRequest: z.boolean().optional(),
+    collectionId: z.number().int().positive().nullable().optional(),
+    customStyle: z.unknown().optional(),
+    tags: z.array(z.string()).optional(),
+    variants: z.array(variantSchema).optional(),
+    images: z.array(imageSchema).optional(),
+  })
+  .refine((data) => data.promoPrice == null || data.promoPrice < data.basePrice, {
+    message: 'Preço promocional deve ser menor que o preço base',
+    path: ['promoPrice'],
+  });
 
 export const updateProductSchema = z
   .object({
@@ -41,6 +48,7 @@ export const updateProductSchema = z
     slug: z.string().min(1).optional(),
     description: z.string().optional().nullable(),
     basePrice: z.number().gt(0).optional(),
+    promoPrice: z.number().gt(0, 'Preço promocional deve ser maior que zero').optional().nullable(),
     active: z.boolean().optional(),
     featured: z.boolean().optional(),
     priceOnRequest: z.boolean().optional(),
@@ -90,6 +98,7 @@ export const updateVariantSchema = z
     color: z.string().min(1).optional().nullable(),
     sku: z.string().optional(),
     price: z.number().gt(0).optional().nullable(),
+    promoPrice: z.number().gt(0, 'Preço promocional deve ser maior que zero').optional().nullable(),
     stock: z.number().int().min(0, 'Estoque não pode ser negativo').optional(),
     active: z.boolean().optional(),
   })

@@ -39,6 +39,8 @@ export interface ProductVariant {
   color: string | null;
   sku?: string | null;
   price?: number | null;
+  // Preço promocional da variante ("Por"); precede o do produto.
+  promoPrice?: number | null;
   stock: number;
   active: boolean;
 }
@@ -57,6 +59,7 @@ export interface ProductListItem {
   slug: string;
   description?: string | null;
   basePrice: number;
+  promoPrice?: number | null;
   active: boolean;
   featured?: boolean;
   priceOnRequest?: boolean;
@@ -72,6 +75,7 @@ export interface Product {
   slug: string;
   description?: string | null;
   basePrice: number;
+  promoPrice?: number | null;
   active: boolean;
   featured?: boolean;
   priceOnRequest?: boolean;
@@ -102,6 +106,7 @@ export interface ProductPayload {
   slug?: string;
   description?: string | null;
   basePrice: number;
+  promoPrice?: number | null;
   active?: boolean;
   featured?: boolean;
   priceOnRequest?: boolean;
@@ -117,6 +122,7 @@ export interface VariantPayload {
   color?: string | null;
   sku?: string;
   price?: number | null;
+  promoPrice?: number | null;
   stock: number;
   active?: boolean;
 }

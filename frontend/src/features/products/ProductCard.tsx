@@ -1,9 +1,12 @@
 import { Link } from "react-router-dom";
 import type { ProductListItem } from "./products.types";
-import { formatBRL } from "@/utils/format";
+import { computeEffectivePrice } from "@/utils/pricing";
 import { Card, CardContent } from "@/components/ui/card";
+import PriceTag from "./PriceTag";
 
 export default function ProductCard({ product }: { product: ProductListItem }) {
+  // PLP: preço no nível do produto (sem variante selecionada).
+  const pricing = computeEffectivePrice(product);
   return (
     <Link to={`/produto/${product.slug}`} className="group block h-full">
       {/* art-card / art-card__img: hover-zoom sutil (1.02) + elevação azul,
@@ -27,11 +30,12 @@ export default function ProductCard({ product }: { product: ProductListItem }) {
           <h3 className="font-medium leading-tight line-clamp-2">
             {product.name}
           </h3>
-          <p className="mt-2 text-lg font-semibold text-brand-red">
-            {product.priceOnRequest
-              ? "Sob consulta"
-              : formatBRL(product.basePrice)}
-          </p>
+          <PriceTag
+            pricing={pricing}
+            priceOnRequest={product.priceOnRequest}
+            size="sm"
+            className="mt-2"
+          />
         </CardContent>
       </Card>
     </Link>
