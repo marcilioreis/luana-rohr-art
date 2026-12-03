@@ -148,7 +148,7 @@ export default function StoreLayout() {
           </div>
           <div className="mt-8 flex flex-col items-center gap-1 border-t pt-6 text-xs text-muted-foreground sm:flex-row sm:justify-between">
             <p>© {new Date().getFullYear()} Luana Rohr Art</p>
-            <p>Pagamento via PIX · Feito com carinho</p>
+            <p>Pagamento via PIX</p>
           </div>
         </div>
       </footer>

@@ -5,11 +5,7 @@ import {
   useGetFeaturedProductQuery,
 } from "../products/productsApi";
 import ProductCard from "../products/ProductCard";
-import {
-  Mandala,
-  MandalaStar,
-  MandalaFlower,
-} from "@/components/brand/Mandala";
+import { Mandala, MandalaFlower } from "@/components/brand/Mandala";
 import { SpinningMandala } from "@/components/brand/SpinningMandala";
 import { MandalaDivider } from "@/components/brand/MandalaDivider";
 import { Reveal } from "@/components/common/Reveal";
@@ -103,11 +99,17 @@ export default function HomePage() {
               to={`/loja?colecao=${c.slug}`}
               className="group relative overflow-hidden rounded-xl border bg-card p-6 transition-shadow hover:shadow-md"
             >
-              <MandalaStar
+              {/* <MandalaStar
                 className={cn(
                   "pointer-events-none absolute -right-8 -top-8 h-32 w-32 transition-transform duration-500 group-hover:rotate-45",
                   c.accent === "red" ? "text-brand-red/15" : "text-primary/15",
                 )}
+              /> */}
+              <img
+                src="/sangrala.png"
+                alt="Luana Rohr"
+                className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 object-cover opacity-30 scale-x-[-1]"
+                loading="lazy"
               />
               <div className="relative">
                 <h3 className="font-heading text-xl">{c.title}</h3>
@@ -158,7 +160,7 @@ export default function HomePage() {
       <MandalaDivider />
 
       {/* Faixa manifesto */}
-      <section className="relative overflow-hidden bg-primary text-primary-foreground">
+      <section className="relative overflow-hidden bg-brand-red text-primary-foreground">
         {/* Efeito 2 — marca d'água girando ultra-lento (azul-claro, 10% herdado) */}
         <SpinningMandala className="pointer-events-none absolute -bottom-24 -right-16 h-80 w-80 text-primary-foreground/10">
           <MandalaFlower strokeWidth={1.5} className="h-full w-full" />
@@ -195,7 +197,6 @@ export default function HomePage() {
               rel="noopener noreferrer"
               className="group flex flex-col items-center gap-3 rounded-2xl border bg-card px-10 py-8 text-center transition-shadow hover:shadow-md"
             >
-              <Mandala className="h-16 w-16 text-primary transition-transform duration-700 group-hover:rotate-90" />
               <span className="font-heading text-lg">@luanarohrart</span>
               <span className="text-sm text-muted-foreground">
                 Acompanhe o processo no Instagram
