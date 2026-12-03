@@ -95,8 +95,12 @@ export default function ProductDetail() {
     );
   }
 
-  // Preço efetivo (De/Por) da variante selecionada; recalcula a cada seleção.
-  const pricing = computeEffectivePrice(product, selectedVariant);
+  // Preço efetivo (De/Por) da variante selecionada; prefere o cálculo do backend
+  // (campo manual + promoções por escopo) e recalcula localmente como fallback.
+  const pricing =
+    selectedVariant?.pricing ??
+    product.pricing ??
+    computeEffectivePrice(product, selectedVariant);
   const outOfStock = selectedVariant ? selectedVariant.stock <= 0 : false;
 
   // Rótulos dos eixos configuráveis por produto (ex.: "Dimensões" / "Material").

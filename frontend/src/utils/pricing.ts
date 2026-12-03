@@ -19,6 +19,9 @@ export interface EffectivePrice {
   effectivePrice: number;
   onSale: boolean;
   discountPercent: number;
+  // Preenchidos pelo backend (origem do preço aplicado); opcionais no cálculo local.
+  appliedSource?: "none" | "manual" | "promotion";
+  appliedPromotionId?: number | null;
 }
 
 const isValidPromo = (

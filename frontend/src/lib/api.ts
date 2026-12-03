@@ -67,5 +67,6 @@ export const api = createApi({
     "Cart",
     "AdminUser",
     "AdminRole",
+    "AdminPromotion",
   ],
 });

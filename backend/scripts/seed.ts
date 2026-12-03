@@ -30,6 +30,7 @@ async function seed() {
   // 1. Permissões
   const permissionData = [
     { code: 'product:manage', description: 'Gerenciar produtos, variantes e imagens' },
+    { code: 'promotion:manage', description: 'Gerenciar promoções (preços De/Por)' },
     { code: 'order:manage', description: 'Gerenciar pedidos (status, pagamento, export)' },
     { code: 'order:view', description: 'Visualizar pedidos e relatórios de vendas' },
     { code: 'user:manage', description: 'Gerenciar usuários' },

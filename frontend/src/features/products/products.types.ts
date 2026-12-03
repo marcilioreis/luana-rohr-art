@@ -1,3 +1,5 @@
+import type { EffectivePrice } from "@/utils/pricing";
+
 export interface Collection {
   id: number;
   slug: string;
@@ -43,6 +45,8 @@ export interface ProductVariant {
   promoPrice?: number | null;
   stock: number;
   active: boolean;
+  // Preço efetivo calculado no backend (campo manual + promoções por escopo).
+  pricing?: EffectivePrice;
 }
 
 // Rótulos dos eixos de variação, configuráveis por produto.
@@ -66,6 +70,7 @@ export interface ProductListItem {
   collectionId?: number | null;
   tags?: string[] | null;
   image: ProductImage | null;
+  pricing?: EffectivePrice;
 }
 
 // Produto completo (PDP)
@@ -85,6 +90,7 @@ export interface Product {
   createdAt?: string;
   variants: ProductVariant[];
   images: ProductImage[];
+  pricing?: EffectivePrice;
 }
 
 // Produto no painel admin (com contagens)

@@ -1,6 +1,7 @@
 // src/shared/validation/schemas.ts
 import { z } from 'zod';
 import { ORDER_STATUSES } from '../db/schema/orders.js';
+import { DISCOUNT_TYPES, PROMOTION_SCOPES } from '../db/schema/promotions.js';
 
 // ================== PRODUTOS ==================
 export const variantSchema = z.object({
@@ -105,6 +106,42 @@ export const updateVariantSchema = z
   .refine((data) => Object.keys(data).length > 0, {
     message: 'Nenhum campo para atualizar',
   });
+
+// ================== PROMOÇÕES (módulo configurável) ==================
+export const createPromotionSchema = z
+  .object({
+    name: z.string().min(1, 'Nome é obrigatório'),
+    description: z.string().optional().nullable(),
+    discountType: z.enum(DISCOUNT_TYPES),
+    discountValue: z.number().gt(0, 'Valor do desconto deve ser maior que zero'),
+    scope: z.enum(PROMOTION_SCOPES),
+    // Datas ISO opcionais (janela de vigência). Bound nulo = aberto nessa ponta.
+    startsAt: z.iso.datetime({ message: 'Data de início inválida' }).optional().nullable(),
+    endsAt: z.iso.datetime({ message: 'Data de término inválida' }).optional().nullable(),
+    active: z.boolean().optional().default(true),
+    priority: z.number().int().optional().default(0),
+    productIds: z.array(z.number().int().positive()).optional(),
+    collectionIds: z.array(z.number().int().positive()).optional(),
+  })
+  .refine((d) => d.discountType !== 'percent' || d.discountValue <= 100, {
+    message: 'Percentual deve ser no máximo 100',
+    path: ['discountValue'],
+  })
+  .refine((d) => d.scope !== 'product' || (d.productIds?.length ?? 0) > 0, {
+    message: 'Selecione ao menos um produto',
+    path: ['productIds'],
+  })
+  .refine((d) => d.scope !== 'collection' || (d.collectionIds?.length ?? 0) > 0, {
+    message: 'Selecione ao menos uma coleção',
+    path: ['collectionIds'],
+  })
+  .refine((d) => !d.startsAt || !d.endsAt || new Date(d.endsAt) > new Date(d.startsAt), {
+    message: 'Término deve ser após o início',
+    path: ['endsAt'],
+  });
+
+// PUT substitui a promoção por inteiro (o form envia todos os campos).
+export const updatePromotionSchema = createPromotionSchema;
 
 // ================== CHECKOUT / PEDIDOS ==================
 export const addressSchema = z.object({

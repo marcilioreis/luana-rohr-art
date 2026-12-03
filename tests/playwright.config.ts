@@ -45,7 +45,7 @@ export default defineConfig({
     // são visitados como convidado — logo roda sem storageState.
     {
       name: 'public',
-      testMatch: ['store.spec.ts', 'auth.spec.ts', 'promo.spec.ts'],
+      testMatch: ['store.spec.ts', 'auth.spec.ts', 'promo.spec.ts', 'promotions.spec.ts'],
     },
   ],
 

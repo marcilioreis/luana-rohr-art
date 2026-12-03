@@ -9,6 +9,7 @@ import type { OrderEnriched } from '../../shared/db/schema/views.types.js';
 import { buildOrderPix } from '../../shared/pix/pix.js';
 import { getShippingFee } from '../../shared/shipping/shipping.js';
 import { computeEffectivePrice } from '../../shared/pricing/pricing.js';
+import { loadActivePromotions, candidatesFor } from '../promotions/promotions.resolver.js';
 
 // Valores sentinela que significam "eixo de variação ausente" (compat. com
 // dados antigos cadastrados como "N/A" antes de a cor virar opcional).
@@ -143,6 +144,8 @@ export const createOrder = async (customerId: string | null, payload: CheckoutPa
     const productById = new Map(productList.map((p) => [p.id, p]));
 
     // Fase 3: valida disponibilidade e monta os itens / subtotal.
+    // Promoções ativas resolvidas uma vez (campo manual + regras por escopo).
+    const promoIndex = await loadActivePromotions();
     let subtotal = 0;
     const itemsToInsert = decremented.map(({ variant, quantity }) => {
       const product = productById.get(variant.productId);
@@ -151,7 +154,12 @@ export const createOrder = async (customerId: string | null, payload: CheckoutPa
       }
       // Preço server-authoritative: o cliente não dita o valor. O preço promocional
       // (De/Por) é recalculado aqui e gravado no snapshot do item.
-      const { regularPrice, effectivePrice } = computeEffectivePrice(product, variant);
+      const regular = variant.price ?? product.basePrice;
+      const { regularPrice, effectivePrice, appliedPromotionId } = computeEffectivePrice(
+        product,
+        variant,
+        candidatesFor(promoIndex, product, regular)
+      );
       const unitPrice = effectivePrice;
       const lineTotal = unitPrice * quantity;
       subtotal += lineTotal;
@@ -162,6 +170,7 @@ export const createOrder = async (customerId: string | null, payload: CheckoutPa
         variantLabel: buildVariantLabel(variant.size, variant.color),
         unitPrice,
         originalUnitPrice: regularPrice,
+        promotionId: appliedPromotionId,
         quantity,
         lineTotal,
       };

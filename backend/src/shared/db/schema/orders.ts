@@ -11,6 +11,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { user } from './auth.js';
 import { products, productVariants } from './products.js';
+import { promotions } from './promotions.js';
 import { InferInsertModel, InferSelectModel } from 'drizzle-orm';
 
 // Status do pedido — ARMAZENADO (workflow real persistido na coluna status).
@@ -73,6 +74,11 @@ export const orderItems = pgTable('order_items', {
   // Preço "cheio" (regular) no momento da compra. Igual a unitPrice quando não houve
   // promoção; maior que unitPrice quando o item foi vendido com desconto (De/Por).
   originalUnitPrice: doublePrecision('original_unit_price'),
+  // Promoção (módulo FASE 2) aplicada a este item, se houve. Snapshot por auditoria;
+  // SET NULL se a promoção for apagada (o preço cobrado já está em unit_price).
+  promotionId: integer('promotion_id').references(() => promotions.id, {
+    onDelete: 'set null',
+  }),
   quantity: integer('quantity').notNull(),
   lineTotal: doublePrecision('line_total').notNull(),
 });

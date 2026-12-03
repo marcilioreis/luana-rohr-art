@@ -5,8 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import PriceTag from "./PriceTag";
 
 export default function ProductCard({ product }: { product: ProductListItem }) {
-  // PLP: preço no nível do produto (sem variante selecionada).
-  const pricing = computeEffectivePrice(product);
+  // PLP: usa o preço efetivo do backend (inclui promoções por escopo); cai no
+  // cálculo local só por segurança se o backend não enviar.
+  const pricing = product.pricing ?? computeEffectivePrice(product);
   return (
     <Link to={`/produto/${product.slug}`} className="group block h-full">
       {/* art-card / art-card__img: hover-zoom sutil (1.02) + elevação azul,

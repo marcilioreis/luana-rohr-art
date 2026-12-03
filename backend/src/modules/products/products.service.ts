@@ -16,6 +16,27 @@ import type {
 } from '../../shared/db/schema/products.js';
 import { cached, cacheDel } from '../../shared/redis/cache.js';
 import { pickRelatedIds } from './related.logic.js';
+import { computeEffectivePrice } from '../../shared/pricing/pricing.js';
+import { loadActivePromotions, candidatesFor } from '../promotions/promotions.resolver.js';
+import type { ActivePromotionsIndex } from '../promotions/promotions.resolver.js';
+
+// Anexa o preço efetivo (De/Por) no nível do produto, considerando o campo manual
+// e as promoções ativas (por escopo). Usado nas leituras públicas (PLP/PDP/hero).
+const withProductPricing = <
+  T extends {
+    id: number;
+    collectionId: number | null;
+    basePrice: number;
+    promoPrice: number | null;
+    priceOnRequest: boolean;
+  },
+>(
+  index: ActivePromotionsIndex,
+  product: T
+) => ({
+  ...product,
+  pricing: computeEffectivePrice(product, null, candidatesFor(index, product, product.basePrice)),
+});
 
 // Quantas peças a seção "Produtos relacionados" exibe (configurável via env).
 const RELATED_LIMIT = Math.max(1, parseInt(process.env.RELATED_PRODUCTS_LIMIT ?? '4', 10) || 4);
@@ -170,7 +191,8 @@ export const listPublic = async (filters: ProductListFilters = {}) => {
     .limit(limit)
     .offset(offset);
 
-  // Anexa a imagem principal (menor order) de cada produto
+  // Anexa a imagem principal (menor order) + o preço efetivo (De/Por) de cada produto.
+  const index = await loadActivePromotions();
   return Promise.all(
     rows.map(async (p) => {
       const [image] = await db
@@ -179,7 +201,7 @@ export const listPublic = async (filters: ProductListFilters = {}) => {
         .where(eq(productImages.productId, p.id))
         .orderBy(asc(productImages.order))
         .limit(1);
-      return { ...p, image: image ?? null };
+      return { ...withProductPricing(index, p), image: image ?? null };
     })
   );
 };
@@ -199,7 +221,8 @@ export const getFeaturedPublic = async () => {
     .where(eq(productImages.productId, product.id))
     .orderBy(asc(productImages.order))
     .limit(1);
-  return { ...product, image: image ?? null };
+  const index = await loadActivePromotions();
+  return { ...withProductPricing(index, product), image: image ?? null };
 };
 
 export const getBySlugPublic = async (slug: string) => {
@@ -222,7 +245,17 @@ export const getBySlugPublic = async (slug: string) => {
       .orderBy(asc(productImages.order)),
   ]);
 
-  return { ...product, variants, images };
+  // Preço efetivo (De/Por): produto + cada variante (a PDP recalcula na seleção).
+  const index = await loadActivePromotions();
+  const variantsPriced = variants.map((v) => {
+    const regularPrice = v.price ?? product.basePrice;
+    return {
+      ...v,
+      pricing: computeEffectivePrice(product, v, candidatesFor(index, product, regularPrice)),
+    };
+  });
+
+  return { ...withProductPricing(index, product), variants: variantsPriced, images };
 };
 
 // ========== PRODUTOS RELACIONADOS ==========

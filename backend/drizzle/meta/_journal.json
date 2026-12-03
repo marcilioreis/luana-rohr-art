@@ -64,6 +64,13 @@
       "when": 1796321972070,
       "tag": "0008_add_promo_price",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796323972328,
+      "tag": "0009_add_promotions",
+      "breakpoints": true
     }
   ]
 }
