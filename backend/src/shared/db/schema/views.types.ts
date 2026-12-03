@@ -34,6 +34,10 @@ export type OrderEnriched = {
     productName: string;
     variantLabel: string | null;
     unitPrice: number;
+    // Preço cheio no momento da compra (null em pedidos anteriores à fase 1).
+    originalUnitPrice: number | null;
+    // Promoção aplicada ao item, se houve (fase 2).
+    promotionId: number | null;
     quantity: number;
     lineTotal: number;
   }>;
