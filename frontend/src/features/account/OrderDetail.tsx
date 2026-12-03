@@ -124,20 +124,36 @@ export default function OrderDetail() {
           <CardTitle className="text-base">Itens</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          {order.items.map((it) => (
-            <div key={it.id} className="flex justify-between gap-2 text-sm">
-              <span>
-                {it.quantity}× {it.productName}
-                {it.variantLabel && (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    — {it.variantLabel}
+          {order.items.map((it) => {
+            const onSale =
+              it.originalUnitPrice != null &&
+              it.originalUnitPrice > it.unitPrice;
+            return (
+              <div key={it.id} className="flex justify-between gap-2 text-sm">
+                <span>
+                  {it.quantity}× {it.productName}
+                  {it.variantLabel && (
+                    <span className="text-muted-foreground">
+                      {" "}
+                      — {it.variantLabel}
+                    </span>
+                  )}
+                </span>
+                {onSale ? (
+                  <span className="flex items-baseline gap-2 whitespace-nowrap">
+                    <span className="text-xs text-muted-foreground line-through">
+                      {formatBRL((it.originalUnitPrice ?? 0) * it.quantity)}
+                    </span>
+                    <span className="text-brand-red">
+                      {formatBRL(it.lineTotal)}
+                    </span>
                   </span>
+                ) : (
+                  <span>{formatBRL(it.lineTotal)}</span>
                 )}
-              </span>
-              <span>{formatBRL(it.lineTotal)}</span>
-            </div>
-          ))}
+              </div>
+            );
+          })}
           <div className="space-y-1 border-t pt-3 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Subtotal</span>

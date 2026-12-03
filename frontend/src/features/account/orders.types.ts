@@ -10,6 +10,11 @@ export interface OrderItem {
   productName: string;
   variantLabel: string | null;
   unitPrice: number;
+  // Preço cheio no momento da compra (null em pedidos antigos). Maior que unitPrice
+  // quando o item foi vendido com desconto (De/Por).
+  originalUnitPrice?: number | null;
+  // Promoção aplicada ao item, se houve.
+  promotionId?: number | null;
   quantity: number;
   lineTotal: number;
 }

@@ -84,15 +84,31 @@ export default function OrderConfirmation() {
             )}
           </div>
           <ul className="space-y-2 border-t pt-4">
-            {order.items.map((it) => (
-              <li key={it.id} className="flex justify-between gap-2">
-                <span className="text-muted-foreground">
-                  {it.quantity}× {it.productName}
-                  {it.variantLabel ? ` (${it.variantLabel})` : ""}
-                </span>
-                <span>{formatBRL(it.lineTotal)}</span>
-              </li>
-            ))}
+            {order.items.map((it) => {
+              const onSale =
+                it.originalUnitPrice != null &&
+                it.originalUnitPrice > it.unitPrice;
+              return (
+                <li key={it.id} className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">
+                    {it.quantity}× {it.productName}
+                    {it.variantLabel ? ` (${it.variantLabel})` : ""}
+                  </span>
+                  {onSale ? (
+                    <span className="flex items-baseline gap-2 whitespace-nowrap">
+                      <span className="text-xs text-muted-foreground line-through">
+                        {formatBRL((it.originalUnitPrice ?? 0) * it.quantity)}
+                      </span>
+                      <span className="text-brand-red">
+                        {formatBRL(it.lineTotal)}
+                      </span>
+                    </span>
+                  ) : (
+                    <span>{formatBRL(it.lineTotal)}</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
           <div className="flex justify-between border-t pt-4 text-base font-semibold">
             <span>Total</span>
