@@ -11,6 +11,7 @@ import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './docs/swagger.js';
 import { auth } from './shared/auth/auth.js';
 import productRoutes from './modules/products/products.routes.js';
+import homeRoutes from './modules/home/home.routes.js';
 import promotionRoutes from './modules/promotions/promotions.routes.js';
 import orderRoutes from './modules/orders/orders.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
@@ -119,6 +120,7 @@ try {
   //    - products: GET público (PLP/PDP) + gestão (RBAC product:manage) por rota
   //    - orders: autenticação + loadPermissions dentro do próprio router
   app.use('/api/products', apiLimiter, productRoutes);
+  app.use('/api/home', apiLimiter, homeRoutes);
   app.use('/api/promotions', apiLimiter, promotionRoutes);
   app.use('/api/orders', apiLimiter, orderRoutes);
   app.use('/api/admin', apiLimiter, adminRoutes);

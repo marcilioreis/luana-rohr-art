@@ -5,6 +5,7 @@ import { Mandala } from "@/components/brand/Mandala";
 import { Separator } from "@/components/ui/separator";
 import {
   LayoutDashboard,
+  Home,
   Shirt,
   Layers,
   Tag,
@@ -21,6 +22,7 @@ interface SidebarProps {
 
 const links = [
   { to: "/admin", label: "Painel", icon: LayoutDashboard, end: true },
+  { to: "/admin/vitrine", label: "Vitrine", icon: Home },
   { to: "/admin/produtos", label: "Produtos", icon: Shirt },
   { to: "/admin/colecoes", label: "Coleções", icon: Layers },
   { to: "/admin/promocoes", label: "Promoções", icon: Tag },

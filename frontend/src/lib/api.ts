@@ -68,5 +68,6 @@ export const api = createApi({
     "AdminUser",
     "AdminRole",
     "AdminPromotion",
+    "HomeSettings",
   ],
 });

@@ -68,6 +68,35 @@ export const setRelatedProductsSchema = z.object({
   relatedIds: z.array(z.number().int().positive()).max(50, 'Máximo de 50 produtos relacionados'),
 });
 
+// ================== VITRINE / HOME ==================
+// Botão (CTA) do hero. variant controla o estilo no frontend.
+const heroCtaSchema = z.object({
+  label: z.string().min(1, 'Texto do botão é obrigatório'),
+  href: z.string().min(1, 'Link do botão é obrigatório'),
+  variant: z.enum(['default', 'outline']).optional().default('default'),
+});
+
+// Atualização da configuração da vitrine (registro único id = 1). Todos os
+// campos são opcionais (atualização parcial); nulos limpam o campo e a Home
+// cai no valor padrão.
+export const updateHomeSettingsSchema = z
+  .object({
+    heroTitle: z.string().optional().nullable(),
+    heroSubtitle: z.string().optional().nullable(),
+    heroCtas: z.array(heroCtaSchema).max(4, 'Máximo de 4 botões').optional().nullable(),
+    heroProductId: z.number().int().positive().nullable().optional(),
+    heroImageId: z.number().int().positive().nullable().optional(),
+    highlightProductIds: z
+      .array(z.number().int().positive())
+      .max(12, 'Máximo de 12 destaques')
+      .optional()
+      .nullable(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'Nenhum campo para atualizar',
+  });
+export type UpdateHomeSettingsInput = z.infer<typeof updateHomeSettingsSchema>;
+
 // ================== COLEÇÕES ==================
 export const createCollectionSchema = z.object({
   title: z.string().min(1, 'Título é obrigatório'),

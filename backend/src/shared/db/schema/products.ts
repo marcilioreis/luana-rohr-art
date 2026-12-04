@@ -108,6 +108,30 @@ export const productRelated = pgTable(
   ]
 );
 
+// ========== CONFIGURAÇÃO DA VITRINE (HOME) ==========
+// Registro ÚNICO (singleton, id = 1) com a área de destaque da Home:
+// textos/CTAs do hero, a obra do hero (produto + imagem escolhida) e a
+// seleção manual do grid "Destaques". A Home lê daqui, com fallback para
+// os valores padrão quando algum campo está vazio.
+export const homeSettings = pgTable('home_settings', {
+  id: integer('id').primaryKey(), // sempre 1 (singleton)
+  heroTitle: text('hero_title'),
+  heroSubtitle: text('hero_subtitle'),
+  // Botões do hero: Array<{ label: string; href: string; variant?: string }>
+  heroCtas: jsonb('hero_ctas'),
+  // Obra em destaque no hero: produto + imagem escolhida dele.
+  heroProductId: integer('hero_product_id').references(() => products.id, {
+    onDelete: 'set null',
+  }),
+  heroImageId: integer('hero_image_id').references(() => productImages.id, {
+    onDelete: 'set null',
+  }),
+  // Seleção manual do grid "Destaques": number[] de product ids, na ordem exibida.
+  highlightProductIds: jsonb('highlight_product_ids'),
+  updatedAt: timestamp('updated_at').defaultNow(),
+  updatedBy: text('updated_by').references(() => user.id),
+});
+
 // Tipos inferidos
 export type Collection = InferSelectModel<typeof collections>;
 export type ProductRelated = InferSelectModel<typeof productRelated>;
@@ -119,3 +143,5 @@ export type ProductVariant = InferSelectModel<typeof productVariants>;
 export type InsertProductVariant = InferInsertModel<typeof productVariants>;
 export type ProductImage = InferSelectModel<typeof productImages>;
 export type InsertProductImage = InferInsertModel<typeof productImages>;
+export type HomeSettings = InferSelectModel<typeof homeSettings>;
+export type InsertHomeSettings = InferInsertModel<typeof homeSettings>;

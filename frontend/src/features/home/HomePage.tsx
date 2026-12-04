@@ -1,9 +1,6 @@
 import { Link } from "react-router-dom";
-import {
-  useGetProductsQuery,
-  useGetCollectionsQuery,
-  useGetFeaturedProductQuery,
-} from "../products/productsApi";
+import { useGetCollectionsQuery } from "../products/productsApi";
+import { useGetHomeQuery } from "../admin/home/homeApi";
 import ProductCard from "../products/ProductCard";
 import { Mandala, MandalaFlower } from "@/components/brand/Mandala";
 import { SpinningMandala } from "@/components/brand/SpinningMandala";
@@ -16,12 +13,14 @@ import Skeleton from "@/components/common/Skeleton";
 import { cn } from "@/lib/utils";
 
 export default function HomePage() {
-  const { data: products, isLoading } = useGetProductsQuery();
+  // Configuração da vitrine (admin → /api/home): textos/CTAs do hero, a obra do
+  // hero (produto + imagem escolhida) e o grid de destaques. O backend já
+  // resolve os fallbacks (produto em destaque/mais recente, 4 mais recentes).
+  const { data: home, isLoading } = useGetHomeQuery();
   const { data: collections = [] } = useGetCollectionsQuery();
-  const { data: featuredProduct } = useGetFeaturedProductQuery();
-  const highlights = products?.slice(0, 4) ?? [];
-  // Destaque escolhido no admin; fallback para o produto mais recente.
-  const featured = featuredProduct ?? highlights[0];
+  const highlights = home?.highlights ?? [];
+  const featured = home?.heroProduct ?? null;
+  const heroCtas = home?.heroCtas ?? [];
 
   // Efeito 1 — parallax do hero (só desktop). A mandala decorativa é a "camada
   // de fundo"; a obra em destaque e os CTAs ficam fixos (1x). strength ~0.08
@@ -47,25 +46,24 @@ export default function HomePage() {
         </div>
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:py-24">
           <div className="text-center md:text-left">
-            <h1 className="text-4xl font-medium tracking-tight md:text-5xl">
-              Arte é expressão. <br />É afeto. Manifesto!
+            <h1 className="whitespace-pre-line text-4xl font-medium tracking-tight md:text-5xl">
+              {home?.heroTitle ?? "Arte é expressão.\nÉ afeto. Manifesto!"}
             </h1>
             <p className="mx-auto mt-5 max-w-md text-muted-foreground md:mx-0">
-              Criações que atravessam símbolos, sentimentos e posicionamentos,
-              ganhando vida em diferentes formas e suportes.
+              {home?.heroSubtitle ??
+                "Criações que atravessam símbolos, sentimentos e posicionamentos, ganhando vida em diferentes formas e suportes."}
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
-              <Button asChild size="lg">
-                <Link to="/sobre">Conheça a artista</Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link to="/loja">Explorar obras</Link>
-              </Button>
-              <Button asChild variant="outline" size="lg">
-                <Link to="/loja?colecao=arte-para-vestir">
-                  Arte para vestir
-                </Link>
-              </Button>
+              {heroCtas.map((cta, i) => (
+                <Button
+                  key={`${cta.href}-${i}`}
+                  asChild
+                  size="lg"
+                  variant={cta.variant === "outline" ? "outline" : "default"}
+                >
+                  <Link to={cta.href}>{cta.label}</Link>
+                </Button>
+              ))}
             </div>
           </div>
 
