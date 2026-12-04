@@ -289,6 +289,14 @@ export default function CheckoutPage() {
       >
         {/* Dados */}
         <div className="space-y-6">
+          <div className="mx-auto mb-8">
+            <img
+              src="/instrucoes-checkout.jpeg"
+              alt="Luana Rohr"
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+          </div>
           <fieldset className="space-y-4 rounded-xl border p-5">
             <legend className="px-1 text-sm font-semibold">Seus dados</legend>
             <div className="grid gap-4 sm:grid-cols-2">
