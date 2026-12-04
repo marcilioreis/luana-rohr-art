@@ -68,19 +68,34 @@ export default function HomePage() {
           </div>
 
           <div className="relative mx-auto w-full max-w-sm">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border bg-muted shadow-sm">
-              {featured?.image ? (
-                <img
-                  src={featured.image.url}
-                  alt={featured.image.alt ?? featured.name}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
+            {featured ? (
+              // A obra em destaque leva à PDP do produto ao clicar.
+              <Link
+                to={`/produto/${featured.slug}`}
+                aria-label={`Ver ${featured.name}`}
+                className="group block"
+              >
+                <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border bg-muted shadow-sm">
+                  {featured.image ? (
+                    <img
+                      src={featured.image.url}
+                      alt={featured.image.alt ?? featured.name}
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full items-center justify-center">
+                      <Mandala className="h-40 w-40 text-primary/20" />
+                    </div>
+                  )}
+                </div>
+              </Link>
+            ) : (
+              <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border bg-muted shadow-sm">
                 <div className="flex h-full items-center justify-center">
                   <Mandala className="h-40 w-40 text-primary/20" />
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       </section>
