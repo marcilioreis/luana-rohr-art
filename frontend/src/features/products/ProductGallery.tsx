@@ -128,7 +128,7 @@ export default function ProductGallery({ images, productName }: Props) {
   );
 }
 
-function Lightbox({
+export function Lightbox({
   images,
   productName,
   index,

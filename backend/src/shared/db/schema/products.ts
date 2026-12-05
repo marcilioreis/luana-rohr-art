@@ -52,6 +52,9 @@ export const products = pgTable('products', {
   // Estilo visual / tags opcionais (ex.: coleção, material) em JSON
   customStyle: jsonb('custom_style'),
   tags: jsonb('tags'),
+  // Título opcional da galeria de conteúdo da PDP (ex.: "Nos detalhes").
+  // null = usa o título padrão quando houver itens; a seção some sem itens.
+  galleryTitle: varchar('gallery_title', { length: 120 }),
   createdBy: text('created_by').references(() => user.id),
   createdAt: timestamp('created_at').defaultNow(),
 });
@@ -86,6 +89,41 @@ export const productImages = pgTable('product_images', {
   alt: varchar('alt', { length: 200 }),
   order: integer('order').default(0),
 });
+
+// ========== GALERIA DE CONTEÚDO DA PDP ==========
+// Galeria editorial exibida na PDP entre as infos do produto e os relacionados.
+// Conceito SEPARADO de productImages (fotos principais / hero): aqui entram
+// fotos extras/lifestyle e, futuramente, posts do Instagram (type = 'instagram').
+// A seção só aparece na loja quando há ao menos um item ativo.
+export const productGalleryItems = pgTable(
+  'product_gallery_items',
+  {
+    id: serial('id').primaryKey(),
+    productId: integer('product_id')
+      .references(() => products.id, { onDelete: 'cascade' })
+      .notNull(),
+    // 'image' = arquivo no R2 (StorageProvider) · 'instagram' = post embutido/linkado
+    type: varchar('type', { length: 20 }).default('image').notNull(),
+    // image: URL pública do R2 · instagram: permalink do post
+    url: text('url').notNull(),
+    // key do StorageProvider (só type='image'; usado para deletar do R2)
+    key: varchar('key', { length: 255 }),
+    // Legenda opcional exibida sob o item
+    caption: varchar('caption', { length: 300 }),
+    // Texto alternativo (acessibilidade) para imagens
+    alt: varchar('alt', { length: 200 }),
+    order: integer('order').default(0).notNull(),
+    active: boolean('active').default(true).notNull(),
+    // Só para type='instagram': oculta a legenda no embed (param `hidecaption`
+    // do oEmbed). Ignorado para imagens.
+    hideCaption: boolean('hide_caption').default(true).notNull(),
+    // Só para type='instagram': 'embed' (post interativo da Meta) | 'thumbnail'
+    // (só a imagem de capa do oEmbed — sem JS de terceiros, respeita o tema).
+    displayMode: varchar('display_mode', { length: 20 }).default('embed').notNull(),
+    createdAt: timestamp('created_at').defaultNow(),
+  },
+  (t) => [index('product_gallery_items_product_idx').on(t.productId)]
+);
 
 // ========== PRODUTOS RELACIONADOS (curadoria manual) ==========
 // Relação direcional gravada; a leitura pública trata como BIDIRECIONAL
@@ -143,5 +181,7 @@ export type ProductVariant = InferSelectModel<typeof productVariants>;
 export type InsertProductVariant = InferInsertModel<typeof productVariants>;
 export type ProductImage = InferSelectModel<typeof productImages>;
 export type InsertProductImage = InferInsertModel<typeof productImages>;
+export type ProductGalleryItem = InferSelectModel<typeof productGalleryItems>;
+export type InsertProductGalleryItem = InferInsertModel<typeof productGalleryItems>;
 export type HomeSettings = InferSelectModel<typeof homeSettings>;
 export type InsertHomeSettings = InferInsertModel<typeof homeSettings>;

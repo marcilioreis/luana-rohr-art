@@ -56,10 +56,51 @@ export const updateProductSchema = z
     collectionId: z.number().int().positive().nullable().optional(),
     customStyle: z.unknown().optional(),
     tags: z.array(z.string()).optional(),
+    // Título da galeria de conteúdo da PDP (null limpa; '' também vira sem título).
+    galleryTitle: z.string().max(120).optional().nullable(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'Nenhum campo para atualizar',
   });
+
+// ================== GALERIA DE CONTEÚDO (PDP) ==================
+// Atualização parcial de um item da galeria (legenda / alt / ativo / ordem).
+export const updateGalleryItemSchema = z
+  .object({
+    caption: z.string().max(300).optional().nullable(),
+    alt: z.string().max(200).optional().nullable(),
+    active: z.boolean().optional(),
+    order: z.number().int().optional(),
+    // Só surte efeito em itens type='instagram' (oculta a legenda no embed).
+    hideCaption: z.boolean().optional(),
+    // Só type='instagram': 'embed' (post interativo) | 'thumbnail' (só a capa).
+    displayMode: z.enum(['embed', 'thumbnail']).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'Nenhum campo para atualizar',
+  });
+
+// Reordenação: lista de ids na ordem desejada (o service aplica order = índice).
+export const reorderGalleryItemsSchema = z.object({
+  orderedIds: z.array(z.number().int().positive()).max(100, 'Máximo de 100 itens na galeria'),
+});
+
+// Adiciona um post do Instagram à galeria (link público de /p/, /reel/ ou /tv/).
+// Aceita tanto a forma curta (instagram.com/p/<code>) quanto a com usuário no
+// caminho (instagram.com/<usuario>/p/<code>), além de /reel/, /reels/ e /tv/.
+export const instagramItemSchema = z.object({
+  url: z
+    .string()
+    .regex(
+      /^https?:\/\/(?:www\.)?instagram\.com\/(?:[A-Za-z0-9._]+\/)?(?:p|reel|reels|tv)\/[\w-]+/i,
+      'Informe o link de um post do Instagram (/p/, /reel/ ou /tv/)'
+    ),
+  caption: z.string().max(300).optional().nullable(),
+  // Oculta a legenda no embed (param `hidecaption` do oEmbed). Default: true.
+  hideCaption: z.boolean().optional().default(true),
+  // 'embed' (post interativo) | 'thumbnail' (só a imagem de capa). Default: embed.
+  displayMode: z.enum(['embed', 'thumbnail']).optional().default('embed'),
+});
 
 // Define a lista de produtos relacionados (curadoria manual) de um produto.
 // Aceita ids inteiros positivos; o service deduplica, remove o próprio id e

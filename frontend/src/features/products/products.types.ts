@@ -33,6 +33,42 @@ export interface ProductImage {
   order?: number | null;
 }
 
+// Item da galeria de conteúdo da PDP (fotos extras/lifestyle; Instagram na Fase 3).
+export interface GalleryItem {
+  id: number;
+  type: "image" | "instagram";
+  url: string;
+  caption?: string | null;
+  alt?: string | null;
+  order?: number | null;
+  // Só type='instagram': como exibir — 'embed' (post interativo) ou 'thumbnail'
+  // (só a imagem de capa).
+  displayMode?: "embed" | "thumbnail";
+  // Só type='instagram' + displayMode='embed': HTML do oEmbed resolvido no
+  // backend. null = não resolvido → frontend mostra card de link.
+  embedHtml?: string | null;
+  // Só type='instagram' + displayMode='thumbnail': URL da capa (oEmbed).
+  thumbnailUrl?: string | null;
+}
+
+// Item da galeria no painel admin (linha completa, inclui inativos e a key).
+export interface AdminGalleryItem {
+  id: number;
+  productId: number;
+  type: "image" | "instagram";
+  url: string;
+  key?: string | null;
+  caption?: string | null;
+  alt?: string | null;
+  order: number;
+  active: boolean;
+  // Só type='instagram': oculta a legenda no embed (param hidecaption do oEmbed).
+  hideCaption: boolean;
+  // Só type='instagram': 'embed' | 'thumbnail'.
+  displayMode: "embed" | "thumbnail";
+  createdAt?: string;
+}
+
 export interface ProductVariant {
   id: number;
   productId: number;
@@ -92,6 +128,9 @@ export interface Product {
   createdAt?: string;
   variants: ProductVariant[];
   images: ProductImage[];
+  // Galeria de conteúdo da PDP: título opcional + itens ativos (ordenados).
+  galleryTitle?: string | null;
+  galleryItems?: GalleryItem[];
   pricing?: EffectivePrice;
 }
 
@@ -121,6 +160,8 @@ export interface ProductPayload {
   collectionId?: number | null;
   tags?: string[];
   customStyle?: VariantAxisLabels | null;
+  // Título da galeria de conteúdo da PDP (null limpa).
+  galleryTitle?: string | null;
   variants?: VariantPayload[];
   images?: Array<{ url: string; alt?: string; order?: number }>;
 }

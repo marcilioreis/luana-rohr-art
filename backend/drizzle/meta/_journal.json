@@ -85,6 +85,27 @@
       "when": 1796390032500,
       "tag": "0011_home_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796435261819,
+      "tag": "0012_product_gallery",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796437872410,
+      "tag": "0013_gallery_hide_caption",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796438390504,
+      "tag": "0014_gallery_display_mode",
+      "breakpoints": true
     }
   ]
 }

@@ -12,6 +12,9 @@ import {
   setRelatedProductsSchema,
   createCollectionSchema,
   updateCollectionSchema,
+  updateGalleryItemSchema,
+  reorderGalleryItemsSchema,
+  instagramItemSchema,
 } from '../../shared/validation/schemas.js';
 import * as controller from './products.controller.js';
 
@@ -103,6 +106,29 @@ router.delete('/variants/:variantId', ...manage, controller.deleteVariant);
 // Imagens (upload via StorageProvider)
 router.post('/:id/images', ...manage, controller.uploadImage);
 router.delete('/images/:imageId', ...manage, controller.deleteImage);
+
+// Galeria de conteúdo da PDP (imagens no R2; Instagram vem na Fase 3)
+router.get('/manage/:id/gallery', ...manage, controller.listGalleryItems);
+router.post('/:id/gallery/images', ...manage, controller.uploadGalleryImage);
+router.post(
+  '/:id/gallery/instagram',
+  ...manage,
+  validateBody(instagramItemSchema),
+  controller.addInstagramItem
+);
+router.put(
+  '/:id/gallery/order',
+  ...manage,
+  validateBody(reorderGalleryItemsSchema),
+  controller.reorderGalleryItems
+);
+router.patch(
+  '/gallery/:itemId',
+  ...manage,
+  validateBody(updateGalleryItemSchema),
+  controller.updateGalleryItem
+);
+router.delete('/gallery/:itemId', ...manage, controller.deleteGalleryItem);
 
 // ---------- Público (loja) ----------
 /**

@@ -1,0 +1,1 @@
+ALTER TABLE "product_gallery_items" ADD COLUMN "hide_caption" boolean DEFAULT true NOT NULL;

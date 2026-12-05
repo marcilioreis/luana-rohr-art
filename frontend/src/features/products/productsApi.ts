@@ -7,6 +7,7 @@ import type {
   ProductVariant,
   VariantPayload,
   ProductImage,
+  AdminGalleryItem,
   Collection,
   AdminCollection,
   CollectionPayload,
@@ -214,6 +215,107 @@ export const productsApi = api.injectEndpoints({
         ],
       },
     ),
+
+    // Galeria de conteúdo da PDP (admin). As mutations também invalidam "Product"
+    // (bare) para que a PDP pública reflita a mudança.
+    getGalleryItems: builder.query<AdminGalleryItem[], number>({
+      query: (productId) => `/products/manage/${productId}/gallery`,
+      providesTags: (_r, _e, productId) => [
+        { type: "GalleryItem", id: productId },
+      ],
+    }),
+    uploadGalleryImage: builder.mutation<
+      AdminGalleryItem,
+      {
+        productId: number;
+        fileName: string;
+        contentBase64: string;
+        mimeType: string;
+        caption?: string;
+        alt?: string;
+      }
+    >({
+      query: ({ productId, ...body }) => ({
+        url: `/products/${productId}/gallery/images`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: (_r, _e, { productId }) => [
+        { type: "GalleryItem", id: productId },
+        "Product",
+      ],
+    }),
+    updateGalleryItem: builder.mutation<
+      AdminGalleryItem,
+      {
+        itemId: number;
+        productId: number;
+        body: {
+          caption?: string | null;
+          alt?: string | null;
+          active?: boolean;
+          hideCaption?: boolean;
+          displayMode?: "embed" | "thumbnail";
+        };
+      }
+    >({
+      query: ({ itemId, body }) => ({
+        url: `/products/gallery/${itemId}`,
+        method: "PATCH",
+        body,
+      }),
+      invalidatesTags: (_r, _e, { productId }) => [
+        { type: "GalleryItem", id: productId },
+        "Product",
+      ],
+    }),
+    deleteGalleryItem: builder.mutation<
+      void,
+      { itemId: number; productId: number }
+    >({
+      query: ({ itemId }) => ({
+        url: `/products/gallery/${itemId}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_r, _e, { productId }) => [
+        { type: "GalleryItem", id: productId },
+        "Product",
+      ],
+    }),
+    reorderGalleryItems: builder.mutation<
+      AdminGalleryItem[],
+      { productId: number; orderedIds: number[] }
+    >({
+      query: ({ productId, orderedIds }) => ({
+        url: `/products/${productId}/gallery/order`,
+        method: "PUT",
+        body: { orderedIds },
+      }),
+      invalidatesTags: (_r, _e, { productId }) => [
+        { type: "GalleryItem", id: productId },
+        "Product",
+      ],
+    }),
+    addInstagramItem: builder.mutation<
+      AdminGalleryItem,
+      {
+        productId: number;
+        url: string;
+        caption?: string;
+        hideCaption?: boolean;
+        displayMode?: "embed" | "thumbnail";
+      }
+    >({
+      query: ({ productId, ...body }) => ({
+        url: `/products/${productId}/gallery/instagram`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: (_r, _e, { productId }) => [
+        { type: "GalleryItem", id: productId },
+        "Product",
+      ],
+    }),
   }),
 });
 
@@ -240,4 +342,10 @@ export const {
   useDeleteVariantMutation,
   useUploadImageMutation,
   useDeleteImageMutation,
+  useGetGalleryItemsQuery,
+  useUploadGalleryImageMutation,
+  useUpdateGalleryItemMutation,
+  useDeleteGalleryItemMutation,
+  useReorderGalleryItemsMutation,
+  useAddInstagramItemMutation,
 } = productsApi;

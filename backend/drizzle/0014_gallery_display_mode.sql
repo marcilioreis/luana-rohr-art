@@ -1,0 +1,1 @@
+ALTER TABLE "product_gallery_items" ADD COLUMN "display_mode" varchar(20) DEFAULT 'embed' NOT NULL;

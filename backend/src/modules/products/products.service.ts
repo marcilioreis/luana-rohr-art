@@ -5,6 +5,7 @@ import {
   products,
   productVariants,
   productImages,
+  productGalleryItems,
   productRelated,
   collections,
 } from '../../shared/db/schema/products.js';
@@ -12,9 +13,11 @@ import type {
   InsertProduct,
   InsertProductVariant,
   InsertProductImage,
+  InsertProductGalleryItem,
   InsertCollection,
 } from '../../shared/db/schema/products.js';
 import { cached, cacheDel } from '../../shared/redis/cache.js';
+import { resolveInstagramEmbed } from '../../shared/instagram/oembed.js';
 import { pickRelatedIds } from './related.logic.js';
 import { computeEffectivePrice } from '../../shared/pricing/pricing.js';
 import { loadActivePromotions, candidatesFor } from '../promotions/promotions.resolver.js';
@@ -237,7 +240,7 @@ export const getBySlugPublic = async (slug: string) => {
     .where(and(eq(products.slug, slug), eq(products.active, true)));
   if (!product) return null;
 
-  const [variants, images] = await Promise.all([
+  const [variants, images, galleryItems] = await Promise.all([
     db
       .select()
       .from(productVariants)
@@ -248,6 +251,23 @@ export const getBySlugPublic = async (slug: string) => {
       .from(productImages)
       .where(eq(productImages.productId, product.id))
       .orderBy(asc(productImages.order)),
+    // Galeria de conteúdo (apenas itens ativos; sem expor a key do storage)
+    db
+      .select({
+        id: productGalleryItems.id,
+        type: productGalleryItems.type,
+        url: productGalleryItems.url,
+        caption: productGalleryItems.caption,
+        alt: productGalleryItems.alt,
+        order: productGalleryItems.order,
+        hideCaption: productGalleryItems.hideCaption,
+        displayMode: productGalleryItems.displayMode,
+      })
+      .from(productGalleryItems)
+      .where(
+        and(eq(productGalleryItems.productId, product.id), eq(productGalleryItems.active, true))
+      )
+      .orderBy(asc(productGalleryItems.order), asc(productGalleryItems.id)),
   ]);
 
   // Preço efetivo (De/Por): produto + cada variante (a PDP recalcula na seleção).
@@ -260,7 +280,31 @@ export const getBySlugPublic = async (slug: string) => {
     };
   });
 
-  return { ...withProductPricing(index, product), variants: variantsPriced, images };
+  // Resolve o embed dos itens do Instagram (tokenless + cache; falha → embedHtml
+  // null, e o frontend mostra o card "ver no Instagram").
+  const galleryItemsResolved = await Promise.all(
+    galleryItems.map(async (it) => {
+      // hideCaption/displayMode só interessam ao Instagram — não vão no payload
+      // das imagens.
+      const { hideCaption, displayMode, ...base } = it;
+      if (it.type !== 'instagram') return base;
+      const thumbnail = displayMode === 'thumbnail';
+      const embed = await resolveInstagramEmbed(it.url, hideCaption);
+      return {
+        ...base,
+        displayMode,
+        embedHtml: thumbnail ? null : embed.html,
+        thumbnailUrl: thumbnail ? (embed.thumbnailUrl ?? null) : null,
+      };
+    })
+  );
+
+  return {
+    ...withProductPricing(index, product),
+    variants: variantsPriced,
+    images,
+    galleryItems: galleryItemsResolved,
+  };
 };
 
 // ========== PRODUTOS RELACIONADOS ==========
@@ -547,4 +591,77 @@ export const addImage = async (productId: number, data: Omit<InsertProductImage,
 export const deleteImage = async (imageId: number) => {
   const [deleted] = await db.delete(productImages).where(eq(productImages.id, imageId)).returning();
   return deleted;
+};
+
+// ========== GALERIA DE CONTEÚDO (PDP) ==========
+// Lista todos os itens (inclui inativos) para o admin, na ordem de exibição.
+export const getGalleryItemsAdmin = async (productId: number) => {
+  return db
+    .select()
+    .from(productGalleryItems)
+    .where(eq(productGalleryItems.productId, productId))
+    .orderBy(asc(productGalleryItems.order), asc(productGalleryItems.id));
+};
+
+// Novo item entra no fim (maior order + 1) quando a ordem não é informada.
+export const addGalleryItem = async (
+  productId: number,
+  data: Omit<InsertProductGalleryItem, 'productId'>
+) => {
+  let order = data.order;
+  if (order == null) {
+    const [{ max } = { max: null }] = await db
+      .select({ max: sql<number | null>`max(${productGalleryItems.order})` })
+      .from(productGalleryItems)
+      .where(eq(productGalleryItems.productId, productId));
+    order = (max ?? -1) + 1;
+  }
+  const [item] = await db
+    .insert(productGalleryItems)
+    .values({ ...data, productId, order })
+    .returning();
+  return item;
+};
+
+export const updateGalleryItem = async (
+  itemId: number,
+  data: Partial<
+    Pick<
+      InsertProductGalleryItem,
+      'caption' | 'alt' | 'active' | 'order' | 'hideCaption' | 'displayMode'
+    >
+  >
+) => {
+  const [updated] = await db
+    .update(productGalleryItems)
+    .set(data)
+    .where(eq(productGalleryItems.id, itemId))
+    .returning();
+  return updated;
+};
+
+export const deleteGalleryItem = async (itemId: number) => {
+  const [deleted] = await db
+    .delete(productGalleryItems)
+    .where(eq(productGalleryItems.id, itemId))
+    .returning();
+  return deleted;
+};
+
+// Aplica order = índice na lista recebida, restrito aos itens do próprio produto.
+export const reorderGalleryItems = async (productId: number, orderedIds: number[]) => {
+  await db.transaction(async (tx) => {
+    for (let i = 0; i < orderedIds.length; i++) {
+      await tx
+        .update(productGalleryItems)
+        .set({ order: i })
+        .where(
+          and(
+            eq(productGalleryItems.id, orderedIds[i]),
+            eq(productGalleryItems.productId, productId)
+          )
+        );
+    }
+  });
+  return getGalleryItemsAdmin(productId);
 };

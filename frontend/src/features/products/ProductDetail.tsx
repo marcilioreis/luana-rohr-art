@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import Skeleton from "@/components/common/Skeleton";
 import RelatedProducts from "./RelatedProducts";
 import ProductGallery from "./ProductGallery";
+import ProductContentGallery from "./ProductContentGallery";
 
 // Valores que significam "este eixo não se aplica" (compat. com dados antigos
 // cadastrados como "N/A" antes do eixo virar opcional).
@@ -290,6 +291,12 @@ export default function ProductDetail() {
           )}
         </div>
       </div>
+
+      <ProductContentGallery
+        items={product.galleryItems}
+        title={product.galleryTitle}
+        productName={product.name}
+      />
 
       <RelatedProducts slug={product.slug} />
     </div>

@@ -345,3 +345,110 @@ export const deleteImage = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Falha ao excluir imagem' });
   }
 };
+
+// ========== GALERIA DE CONTEÚDO DA PDP ==========
+export const listGalleryItems = async (req: Request, res: Response) => {
+  try {
+    const items = await productService.getGalleryItemsAdmin(getNumericId(req.params.id));
+    res.json(items);
+  } catch (error) {
+    console.error('List gallery items error:', error);
+    res.status(500).json({ error: 'Falha ao listar itens da galeria' });
+  }
+};
+
+export const uploadGalleryImage = async (req: Request, res: Response) => {
+  try {
+    const productId = getNumericId(req.params.id);
+    const { fileName, contentBase64, mimeType, caption, alt } = req.body as {
+      fileName?: string;
+      contentBase64?: string;
+      mimeType?: string;
+      caption?: string;
+      alt?: string;
+    };
+    if (!fileName || !contentBase64 || !mimeType) {
+      return res.status(400).json({ error: 'fileName, contentBase64 e mimeType são obrigatórios' });
+    }
+    const safeName = `products/${productId}/gallery/${Date.now()}_${fileName}`;
+    const buffer = Buffer.from(contentBase64, 'base64');
+    const url = await storage.save(safeName, buffer, mimeType);
+    const item = await productService.addGalleryItem(productId, {
+      type: 'image',
+      url,
+      key: safeName,
+      caption,
+      alt,
+    });
+    res.status(201).json(item);
+  } catch (error) {
+    console.error('Upload gallery image error:', error);
+    res.status(500).json({ error: 'Falha ao enviar imagem da galeria' });
+  }
+};
+
+export const updateGalleryItem = async (req: Request, res: Response) => {
+  try {
+    const updated = await productService.updateGalleryItem(
+      getNumericId(req.params.itemId),
+      req.body
+    );
+    if (!updated) return res.status(404).json({ error: 'Item da galeria não encontrado' });
+    res.json(updated);
+  } catch (error) {
+    console.error('Update gallery item error:', error);
+    res.status(500).json({ error: 'Falha ao atualizar item da galeria' });
+  }
+};
+
+export const deleteGalleryItem = async (req: Request, res: Response) => {
+  try {
+    const deleted = await productService.deleteGalleryItem(getNumericId(req.params.itemId));
+    if (!deleted) return res.status(404).json({ error: 'Item da galeria não encontrado' });
+    if (deleted.key) {
+      try {
+        await storage.delete(deleted.key);
+      } catch (e) {
+        console.warn('Falha ao remover imagem da galeria do storage:', e);
+      }
+    }
+    res.status(204).send();
+  } catch (error) {
+    console.error('Delete gallery item error:', error);
+    res.status(500).json({ error: 'Falha ao excluir item da galeria' });
+  }
+};
+
+export const reorderGalleryItems = async (req: Request, res: Response) => {
+  try {
+    const { orderedIds } = req.body as { orderedIds: number[] };
+    const items = await productService.reorderGalleryItems(getNumericId(req.params.id), orderedIds);
+    res.json(items);
+  } catch (error) {
+    console.error('Reorder gallery items error:', error);
+    res.status(500).json({ error: 'Falha ao reordenar itens da galeria' });
+  }
+};
+
+export const addInstagramItem = async (req: Request, res: Response) => {
+  try {
+    const productId = getNumericId(req.params.id);
+    const { url, caption, hideCaption, displayMode } = req.body as {
+      url: string;
+      caption?: string | null;
+      hideCaption?: boolean;
+      displayMode?: 'embed' | 'thumbnail';
+    };
+    const item = await productService.addGalleryItem(productId, {
+      type: 'instagram',
+      url,
+      caption: caption ?? undefined,
+      hideCaption: hideCaption ?? true,
+      displayMode: displayMode ?? 'embed',
+    });
+    res.status(201).json(item);
+  } catch (error) {
+    console.error('Add instagram item error:', error);
+    res.status(500).json({ error: 'Falha ao adicionar post do Instagram' });
+  }
+};

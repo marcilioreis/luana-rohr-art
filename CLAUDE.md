@@ -72,6 +72,7 @@ src/
     email/           # nodemailer (confirmação de pedido; Ethereal em dev)
     middleware/      # loadPermissions, rbac (authorize), validate (validateBody)
     pix/             # buildPixPayload (EMV TLV) + crc16 (CCITT) — sem gateway
+    instagram/       # resolveInstagramEmbed (oEmbed tokenless + cache) — galeria da PDP
     queue/           # BullMQ export.queue.ts + export.worker.ts (fila "order-exports")
     redis/           # ioredis client + cache helpers
     shipping/        # cálculo de frete por UF + opção de retirada
@@ -120,8 +121,9 @@ carregado uma vez por `SessionBootstrap` na raiz e consumido por `ProtectedRoute
 localStorage (`lra-theme`: `light` | `dark` | `system`) e alterna a classe `.dark` no `<html>`;
 o script anti-flash em `index.html` aplica a classe antes da primeira pintura (repete a chave
 literalmente). **Nunca use cor fixa** (`bg-white`, `text-gray-600`) — só tokens (`bg-card`,
-`text-muted-foreground`). Exceções deliberadas: o fundo branco do QR PIX (zona de silêncio) e o
-verde do WhatsApp. Gráficos Recharts não resolvem `var()` em atributo SVG: use `useChartColors()`
+`text-muted-foreground`). Exceções deliberadas: o fundo branco do QR PIX (zona de silêncio), o
+verde do WhatsApp e o card branco do embed do Instagram na galeria da PDP (o `embed.js` da Meta
+assume fundo claro). Gráficos Recharts não resolvem `var()` em atributo SVG: use `useChartColors()`
 de `lib/chart-colors.ts`, que espelha os tokens `--chart-*`.
 
 ## Code Conventions
@@ -158,6 +160,27 @@ de `lib/chart-colors.ts`, que espelha os tokens `--chart-*`.
   `revenueByPeriod`); faturamento considera status `pago`/`enviado`/`entregue`.
 - **Imagens**: `StorageProvider` pluggable (disco local em dev, R2 em prod); upload base64 →
   `product:manage`.
+- **Galeria de conteúdo (PDP)**: seção editorial opcional por produto (tabela `product_gallery_items`,
+  **separada** de `productImages`/hero), exibida full-width entre as infos do produto e os
+  relacionados — **só aparece se houver item ativo** (padrão "seção silenciosa" do `RelatedProducts`).
+  Itens são `image` (upload → R2, chave `products/:id/gallery/...`) ou `instagram` (post público);
+  ordem por `order` (reorder atômico via `PUT /:id/gallery/order`), legenda por item, título da seção
+  em `products.gallery_title`. Gestão por `product:manage`; itens só entram em produto já existente
+  (edit-only). O payload público (`getBySlugPublic`) devolve `galleryItems` sem a `key` do storage.
+- **Instagram oEmbed (tokenless)**: desde ~jun/2026 a Meta dispensa token e App Review p/ embutir
+  conteúdo **público**. `shared/instagram/oembed.ts` resolve o embed sem token, com **cache Redis**
+  (24h no sucesso, 10min na falha) — essencial por causa do cap tokenless de ~1.000 req/endpoint/hora;
+  falha → `embedHtml` null e o frontend mostra card "ver no Instagram". Envs **opcionais**:
+  `INSTAGRAM_OEMBED_TOKEN` (cota maior, ~5M/dia) e `INSTAGRAM_GRAPH_VERSION` (default `v23.0`). O embed
+  carrega **JS de terceiros da Meta** (tracking/LGPD) e não respeita o tema → renderizado em card
+  branco e o `embed.js` só é carregado quando há embed na página. A legenda do post é **ocultável por
+  item** (coluna `product_gallery_items.hide_caption`, default `true` → param `hidecaption` do oEmbed;
+  entra na chave de cache). Cada item instagram tem `display_mode` (`'embed'` default | `'thumbnail'`):
+  no modo `thumbnail` renderiza só a **imagem de capa** (`thumbnail_url` do oEmbed) linkando ao post —
+  respeita o tema e **não** carrega o JS da Meta; o backend devolve `thumbnailUrl` em vez de
+  `embedHtml`. O oEmbed **não** permite escolher um slide do carrossel (o `?img_index` da web é
+  ignorado, e o thumbnail é sempre a 1ª imagem) — p/ imagem específica/controle total, use um item
+  `image` (upload no R2).
 
 ## Known Issues & Workarounds
 
