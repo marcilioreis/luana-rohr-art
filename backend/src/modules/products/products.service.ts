@@ -191,17 +191,22 @@ export const listPublic = async (filters: ProductListFilters = {}) => {
     .limit(limit)
     .offset(offset);
 
-  // Anexa a imagem principal (menor order) + o preço efetivo (De/Por) de cada produto.
+  // Anexa a imagem principal (menor order) + a segunda imagem (hover na PLP)
+  // + o preço efetivo (De/Por) de cada produto.
   const index = await loadActivePromotions();
   return Promise.all(
     rows.map(async (p) => {
-      const [image] = await db
+      const [image, secondaryImage] = await db
         .select()
         .from(productImages)
         .where(eq(productImages.productId, p.id))
         .orderBy(asc(productImages.order))
-        .limit(1);
-      return { ...withProductPricing(index, p), image: image ?? null };
+        .limit(2);
+      return {
+        ...withProductPricing(index, p),
+        image: image ?? null,
+        secondaryImage: secondaryImage ?? null,
+      };
     })
   );
 };

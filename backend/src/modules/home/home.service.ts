@@ -50,6 +50,19 @@ const mainImage = async (productId: number): Promise<ProductImage | null> => {
   return image ?? null;
 };
 
+// Imagem principal + a segunda (menor order), para o crossfade de hover na grid.
+const firstTwoImages = async (
+  productId: number
+): Promise<{ image: ProductImage | null; secondaryImage: ProductImage | null }> => {
+  const [image, secondaryImage] = await db
+    .select()
+    .from(productImages)
+    .where(eq(productImages.productId, productId))
+    .orderBy(asc(productImages.order))
+    .limit(2);
+  return { image: image ?? null, secondaryImage: secondaryImage ?? null };
+};
+
 const getRow = async (): Promise<HomeSettings | null> => {
   const [row] = await db.select().from(homeSettings).where(eq(homeSettings.id, 1)).limit(1);
   return row ?? null;
@@ -123,7 +136,7 @@ const resolveHighlights = async (row: HomeSettings | null, index: ActivePromotio
   }
 
   return Promise.all(
-    rows.map(async (p) => ({ ...attachPricing(index, p), image: await mainImage(p.id) }))
+    rows.map(async (p) => ({ ...attachPricing(index, p), ...(await firstTwoImages(p.id)) }))
   );
 };
 

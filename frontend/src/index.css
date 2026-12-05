@@ -274,9 +274,13 @@
   }
 
   /* 5 · Hover sutil em cards de obra/camiseta --------------------------------
-     Zoom 1.02 (400ms ease-out) + leve elevação azul (6%). Só ponteiro fino. */
+     Crossfade para a 2ª imagem do produto (400ms) + leve elevação azul (6%).
+     A 2ª imagem (--alt) fica sobreposta e invisível até o hover. Só ponteiro fino. */
   .art-card__img {
-    transition: transform 400ms ease-out; /* duração do zoom */
+    transition: opacity 400ms ease-out; /* duração do crossfade */
+  }
+  .art-card__img--alt {
+    opacity: 0;
   }
   @media (hover: hover) and (pointer: fine) {
     .art-card {
@@ -285,15 +289,8 @@
     .art-card:hover {
       box-shadow: 0 4px 24px color-mix(in oklch, var(--primary) 6%, transparent);
     }
-    .art-card:hover .art-card__img {
-      transform: scale(1.02); /* intensidade do zoom */
-    }
-  }
-  @media (hover: none) {
-    /* Mobile: sem hover; toque dá um leve "press" de 120ms. */
-    .art-card:active .art-card__img {
-      transform: scale(0.98);
-      transition: transform 120ms ease-out;
+    .art-card:hover .art-card__img--alt {
+      opacity: 1; /* revela a 2ª imagem */
     }
   }
 
@@ -320,9 +317,9 @@
     }
     .art-card__img {
       transition: none !important;
-      transform: none !important;
     }
-    /* No lugar do zoom: apenas uma borda fina azul ao focar/hover do card. */
+    /* No lugar do crossfade: a 2ª imagem ainda troca no hover, mas sem fade;
+       e apenas uma borda fina azul ao focar/hover do card. */
     .art-card:hover {
       box-shadow: none !important;
       outline: 1px solid var(--primary);

@@ -70,6 +70,8 @@ export interface ProductListItem {
   collectionId?: number | null;
   tags?: string[] | null;
   image: ProductImage | null;
+  // Segunda imagem (menor order após a principal), exibida no hover da PLP.
+  secondaryImage?: ProductImage | null;
   pricing?: EffectivePrice;
 }
 
