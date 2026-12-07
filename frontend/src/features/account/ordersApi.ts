@@ -8,9 +8,20 @@ export interface ExportStatus {
 }
 
 export interface ShippingQuote {
-  uf: string;
-  region: "norte" | "nordeste" | "centro_oeste" | "sudeste" | "sul" | null;
+  cep: string | null;
+  uf: string | null;
   fee: number;
+  // Origem da cotação: dinâmica (Melhor Envio) ou tabela de fallback por região.
+  source: "melhor_envio" | "fallback";
+  carrier: string | null; // ex.: "Correios" (só no modo dinâmico)
+  service: string | null; // ex.: "PAC" / "SEDEX"
+  deliveryDays: number | null;
+}
+
+export interface ShippingQuoteArgs {
+  cep?: string;
+  uf?: string;
+  qty?: number;
 }
 
 export const ordersApi = api.injectEndpoints({
@@ -33,9 +44,15 @@ export const ordersApi = api.injectEndpoints({
       query: (token) => `/orders/track/${token}`,
       providesTags: (_r, _e, token) => [{ type: "Order", id: token }],
     }),
-    // Cotação de frete por UF (pública) — usada no checkout
-    getShippingQuote: builder.query<ShippingQuote, string>({
-      query: (uf) => `/orders/shipping-quote?uf=${uf}`,
+    // Cotação de frete (pública) — Melhor Envio por CEP, fallback por UF
+    getShippingQuote: builder.query<ShippingQuote, ShippingQuoteArgs>({
+      query: ({ cep, uf, qty }) => {
+        const params = new URLSearchParams();
+        if (cep) params.set("cep", cep);
+        if (uf) params.set("uf", uf);
+        if (qty) params.set("qty", String(qty));
+        return `/orders/shipping-quote?${params.toString()}`;
+      },
     }),
 
     // ---- Admin ----

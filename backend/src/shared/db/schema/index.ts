@@ -5,3 +5,4 @@ export * from './orders.js';
 export * from './rbac.js';
 export * from './audit.js';
 export * from './reports.js';
+export * from './shipping.js';

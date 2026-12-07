@@ -7,7 +7,7 @@ import type { OrderStatus, DeliveryMethod } from '../../shared/db/schema/orders.
 import { products, productVariants } from '../../shared/db/schema/products.js';
 import type { OrderEnriched } from '../../shared/db/schema/views.types.js';
 import { buildOrderPix } from '../../shared/pix/pix.js';
-import { getShippingFee } from '../../shared/shipping/shipping.js';
+import { resolveShipping } from '../../shared/shipping/shipping.js';
 import { computeEffectivePrice } from '../../shared/pricing/pricing.js';
 import { loadActivePromotions, candidatesFor } from '../promotions/promotions.resolver.js';
 
@@ -101,11 +101,21 @@ export interface CheckoutPayload {
 export const createOrder = async (customerId: string | null, payload: CheckoutPayload) => {
   const deliveryMethod: DeliveryMethod = payload.deliveryMethod ?? 'entrega';
   const isPickup = deliveryMethod === 'retirada';
-  // Retirada é sem custo; entrega tem frete autoritativo pelo servidor (UF do endereço),
-  // nunca confiando no valor do cliente. Na retirada não guardamos endereço de entrega.
+  // Retirada é sem custo; entrega tem frete autoritativo pelo servidor (cotação
+  // dinâmica Melhor Envio por CEP, com fallback por UF), nunca confiando no valor
+  // do cliente. Na retirada não guardamos endereço de entrega.
   const shippingAddress = isPickup ? null : (payload.shippingAddress ?? null);
+  const totalQty = payload.items.reduce((sum, item) => sum + item.quantity, 0);
   const shippingFee =
-    isPickup || !payload.shippingAddress ? 0 : getShippingFee(payload.shippingAddress.state);
+    isPickup || !payload.shippingAddress
+      ? 0
+      : (
+          await resolveShipping({
+            cep: payload.shippingAddress.cep,
+            uf: payload.shippingAddress.state,
+            quantity: totalQty,
+          })
+        ).fee;
 
   const orderNumber = generateOrderNumber();
   const pixTxid = orderNumber.replace(/[^A-Za-z0-9]/g, '').slice(0, 25);

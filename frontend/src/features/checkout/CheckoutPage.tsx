@@ -66,8 +66,15 @@ export default function CheckoutPage() {
   // que majoritariamente retira em mãos. Quem quer envio troca para "entrega".
   const [deliveryMethod, setDeliveryMethod] =
     useState<DeliveryMethod>("retirada");
-  // Frete: calculado no servidor a partir da UF (null = ainda não cotado).
+  // Frete: calculado no servidor (Melhor Envio por CEP, fallback por UF).
+  // null = ainda não cotado.
   const [shippingFee, setShippingFee] = useState<number | null>(null);
+  // Detalhes da cotação dinâmica (transportadora/prazo), quando disponíveis.
+  const [shippingInfo, setShippingInfo] = useState<{
+    carrier: string | null;
+    service: string | null;
+    deliveryDays: number | null;
+  } | null>(null);
   const [cepLoading, setCepLoading] = useState(false);
   const [errors, setErrors] = useState<
     Partial<Record<keyof FormState, string>>
@@ -98,19 +105,36 @@ export default function CheckoutPage() {
       setErrors((prev) => (prev[k] ? { ...prev, [k]: undefined } : prev));
     };
 
-  // Cota o frete pela UF (fonte da verdade é o servidor). UF inválida → zera a cotação.
-  const quoteForUf = async (uf: string) => {
-    if (uf.trim().length !== 2) {
+  // Cota o frete (Melhor Envio por CEP; UF é fallback). Fonte da verdade é o
+  // servidor. Sem CEP nem UF válidos → zera a cotação.
+  const quoteForAddress = async (cep: string, uf: string) => {
+    const normCep = normalizeCep(cep);
+    const normUf = uf.trim().toUpperCase();
+    const hasCep = normCep.length === 8;
+    const hasUf = normUf.length === 2;
+    if (!hasCep && !hasUf) {
       setShippingFee(null);
+      setShippingInfo(null);
       return;
     }
+    const qty = items.reduce((sum, i) => sum + i.quantity, 0);
     try {
-      const quote = await fetchQuote(uf.trim().toUpperCase()).unwrap();
+      const quote = await fetchQuote({
+        cep: hasCep ? normCep : undefined,
+        uf: hasUf ? normUf : undefined,
+        qty,
+      }).unwrap();
       setShippingFee(quote.fee);
+      setShippingInfo({
+        carrier: quote.carrier,
+        service: quote.service,
+        deliveryDays: quote.deliveryDays,
+      });
     } catch {
       // Cotação de exibição falhou: não trava o checkout — o servidor recalcula
-      // o frete pela UF no submit (autoritativo). Mostramos "a confirmar".
+      // o frete no submit (autoritativo). Mostramos "a confirmar".
       setShippingFee(null);
+      setShippingInfo(null);
     }
   };
 
@@ -140,7 +164,7 @@ export default function CheckoutPage() {
         city: undefined,
         state: undefined,
       }));
-      await quoteForUf(addr.state);
+      await quoteForAddress(addr.cep, addr.state);
     } catch {
       toast.error("Não foi possível consultar o CEP.");
     } finally {
@@ -461,7 +485,7 @@ export default function CheckoutPage() {
                         prev.state ? { ...prev, state: undefined } : prev,
                       );
                     }}
-                    onBlur={(e) => quoteForUf(e.target.value)}
+                    onBlur={(e) => quoteForAddress(form.cep, e.target.value)}
                     data-testid="co-state"
                   />
                 </Field>
@@ -520,6 +544,18 @@ export default function CheckoutPage() {
               </span>
               <span data-testid="shipping-fee">{shippingDisplay}</span>
             </div>
+            {!isPickup && shippingFee !== null && shippingInfo?.carrier && (
+              <p
+                className="text-xs text-muted-foreground"
+                data-testid="shipping-carrier"
+              >
+                {[shippingInfo.carrier, shippingInfo.service]
+                  .filter(Boolean)
+                  .join(" ")}
+                {shippingInfo.deliveryDays != null &&
+                  ` · ${shippingInfo.deliveryDays} dia(s) úteis`}
+              </p>
+            )}
             <div className="flex justify-between pt-2 text-base font-semibold">
               <span>Total</span>
               <span>{formatBRL(total)}</span>

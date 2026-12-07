@@ -15,6 +15,7 @@ import Skeleton from "@/components/common/Skeleton";
 import RelatedProducts from "./RelatedProducts";
 import ProductGallery from "./ProductGallery";
 import ProductContentGallery from "./ProductContentGallery";
+import DeliveryOptions from "./DeliveryOptions";
 
 // Valores que significam "este eixo não se aplica" (compat. com dados antigos
 // cadastrados como "N/A" antes do eixo virar opcional).
@@ -280,6 +281,10 @@ export default function ProductDetail() {
               </p>
             </div>
           )}
+
+          {/* Entrega — ênfase na retirada em mãos; frete é opção secundária.
+              Só para produtos compráveis (não sob consulta). */}
+          {!product.priceOnRequest && <DeliveryOptions />}
 
           {/* A obra — narrativa da estampa (reveal ao entrar na viewport) */}
           {product.description && (

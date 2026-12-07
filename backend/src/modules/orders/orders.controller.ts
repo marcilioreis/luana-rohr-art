@@ -9,7 +9,7 @@ import { exportQueue } from '../../shared/queue/export.queue.js';
 import { storage } from '../../shared/storage/storage.js';
 import { db } from '../../shared/db/index.js';
 import { auditLogs } from '../../shared/db/schema/audit.js';
-import { quoteShipping, getRegionForUf } from '../../shared/shipping/shipping.js';
+import { resolveShipping } from '../../shared/shipping/shipping.js';
 import { sendOrderConfirmationEmail } from '../../shared/email/order-confirmation.js';
 
 const getNumericId = (param: string | string[]): number => {
@@ -87,14 +87,34 @@ export const getMyOrder = async (req: Request, res: Response) => {
   }
 };
 
-// ========== FRETE (cotação pública por UF) ==========
+// ========== FRETE (cotação pública) ==========
+// Prefere cotar por CEP (Melhor Envio dinâmico); a UF é usada como fallback.
+// `qty` entra na cotação (peso do pacote). Exibição apenas — o checkout recalcula.
 export const getShippingQuote = async (req: Request, res: Response) => {
+  const cepRaw = req.query.cep;
   const ufRaw = req.query.uf;
+  const cep = typeof cepRaw === 'string' ? cepRaw.replace(/\D/g, '') : '';
   const uf = typeof ufRaw === 'string' ? ufRaw.toUpperCase() : '';
-  if (!/^[A-Z]{2}$/.test(uf) || !getRegionForUf(uf)) {
-    return res.status(400).json({ error: 'UF inválida' });
+  const qty = Math.max(1, Math.floor(Number(req.query.qty) || 1));
+
+  if (cep.length !== 8 && !/^[A-Z]{2}$/.test(uf)) {
+    return res.status(400).json({ error: 'Informe um CEP ou UF válido' });
   }
-  res.json(quoteShipping(uf));
+
+  const resolved = await resolveShipping({
+    cep: cep.length === 8 ? cep : undefined,
+    uf,
+    quantity: qty,
+  });
+  res.json({
+    cep: cep.length === 8 ? cep : null,
+    uf: uf || null,
+    fee: resolved.fee,
+    source: resolved.source,
+    carrier: resolved.carrier ?? null,
+    service: resolved.service ?? null,
+    deliveryDays: resolved.deliveryDays ?? null,
+  });
 };
 
 // ========== CONVIDADO (acesso por token público) ==========

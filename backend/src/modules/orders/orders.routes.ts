@@ -67,16 +67,27 @@ router.get('/track/:token', controller.trackOrder);
  * @openapi
  * /api/orders/shipping-quote:
  *   get:
- *     summary: Cotação de frete por UF (pública) — usada pelo checkout
+ *     summary: Cotação de frete (pública) — Melhor Envio por CEP, fallback por UF
  *     tags: [Pedidos]
  *     parameters:
  *       - in: query
- *         name: uf
- *         required: true
+ *         name: cep
+ *         required: false
  *         schema: { type: string }
+ *         description: CEP de destino (8 dígitos) — cotação dinâmica Melhor Envio
+ *       - in: query
+ *         name: uf
+ *         required: false
+ *         schema: { type: string }
+ *         description: UF de destino — usada como fallback
+ *       - in: query
+ *         name: qty
+ *         required: false
+ *         schema: { type: integer }
+ *         description: Quantidade de peças (afeta o peso do pacote)
  *     responses:
  *       200: { description: Cotação de frete }
- *       400: { description: UF inválida }
+ *       400: { description: CEP/UF inválido }
  */
 router.get('/shipping-quote', controller.getShippingQuote);
 
