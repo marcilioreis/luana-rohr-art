@@ -23,7 +23,8 @@ const NEXT: Record<OrderStatus, OrderStatus[]> = {
   pago: ["enviado", "cancelado"],
   enviado: ["entregue", "cancelado"],
   entregue: [],
-  cancelado: [],
+  // Reabertura de pedido cancelado por engano (re-baixa o estoque no backend).
+  cancelado: ["aguardando_pagamento", "pago"],
 };
 
 export default function AdminOrderDetail() {
@@ -38,14 +39,22 @@ export default function AdminOrderDetail() {
   if (isLoading) return <PageLoader label="Carregando o pedido…" />;
   if (!order) return <div className="p-6">Pedido não encontrado.</div>;
 
+  const reopening = order.status === "cancelado";
+
   const transition = async (status: OrderStatus) => {
     try {
-      if (status === "pago") {
+      // "Confirmar pagamento" só no fluxo normal; ao reabrir um cancelado usamos
+      // a transição genérica (que trata 409 de estoque insuficiente).
+      if (status === "pago" && order.status === "aguardando_pagamento") {
         await confirmPayment(orderId).unwrap();
       } else {
         await updateStatus({ id: orderId, status }).unwrap();
       }
-      toast.success(`Status atualizado para "${ORDER_STATUS_LABELS[status]}".`);
+      toast.success(
+        reopening
+          ? `Pedido reaberto como "${ORDER_STATUS_LABELS[status]}".`
+          : `Status atualizado para "${ORDER_STATUS_LABELS[status]}".`,
+      );
     } catch (err) {
       const e = err as { data?: { error?: string } };
       toast.error(e?.data?.error ?? "Erro ao atualizar status.");
@@ -87,20 +96,31 @@ export default function AdminOrderDetail() {
               Este pedido está finalizado ({ORDER_STATUS_LABELS[order.status]}).
             </p>
           ) : (
-            <div className="flex flex-wrap gap-2">
-              {NEXT[order.status].map((s) => (
-                <Button
-                  key={s}
-                  variant={s === "cancelado" ? "destructive" : "default"}
-                  disabled={busy}
-                  onClick={() => transition(s)}
-                  data-testid={`transition-${s}`}
-                >
-                  {s === "pago"
-                    ? "Confirmar pagamento"
-                    : `Marcar como ${ORDER_STATUS_LABELS[s]}`}
-                </Button>
-              ))}
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {NEXT[order.status].map((s) => (
+                  <Button
+                    key={s}
+                    variant={s === "cancelado" ? "destructive" : "default"}
+                    disabled={busy}
+                    onClick={() => transition(s)}
+                    data-testid={`transition-${s}`}
+                  >
+                    {reopening
+                      ? `Reabrir como ${ORDER_STATUS_LABELS[s]}`
+                      : s === "pago"
+                        ? "Confirmar pagamento"
+                        : `Marcar como ${ORDER_STATUS_LABELS[s]}`}
+                  </Button>
+                ))}
+              </div>
+              {reopening && (
+                <p className="text-sm text-muted-foreground">
+                  Reabrir volta o pedido ao fluxo e baixa novamente o estoque
+                  dos itens. Se algum item estiver sem estoque suficiente, a
+                  reabertura é bloqueada.
+                </p>
+              )}
             </div>
           )}
         </CardContent>

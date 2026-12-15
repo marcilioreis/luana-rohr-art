@@ -10,6 +10,7 @@ import { buildOrderPix } from '../../shared/pix/pix.js';
 import { resolveShipping } from '../../shared/shipping/shipping.js';
 import { computeEffectivePrice } from '../../shared/pricing/pricing.js';
 import { loadActivePromotions, candidatesFor } from '../promotions/promotions.resolver.js';
+import { isValidTransition, isReopening } from './orders.transitions.js';
 
 // Valores sentinela que significam "eixo de variação ausente" (compat. com
 // dados antigos cadastrados como "N/A" antes de a cor virar opcional).
@@ -233,17 +234,6 @@ export const findByAccessToken = async (token: string): Promise<OrderEnriched | 
 };
 
 // ========== TRANSIÇÃO DE STATUS ==========
-const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  aguardando_pagamento: ['pago', 'cancelado'],
-  pago: ['enviado', 'cancelado'],
-  enviado: ['entregue', 'cancelado'],
-  entregue: [],
-  cancelado: [],
-};
-
-export const isValidTransition = (from: OrderStatus, to: OrderStatus): boolean =>
-  ALLOWED_TRANSITIONS[from]?.includes(to) ?? false;
-
 export const updateStatus = async (orderId: number, next: OrderStatus) => {
   if (!ORDER_STATUSES.includes(next)) throw new Error('Status inválido');
 
@@ -273,6 +263,28 @@ export const updateStatus = async (orderId: number, next: OrderStatus) => {
             .update(productVariants)
             .set({ stock: sql`${productVariants.stock} + ${it.quantity}` })
             .where(eq(productVariants.id, it.variantId));
+        }
+      }
+    }
+    // Reabertura de pedido cancelado: limpa o cancelamento e re-baixa o estoque
+    // que havia sido devolvido. Decremento atômico (nunca deixa negativo) —
+    // estoque insuficiente aborta a transação com 409, como no checkout.
+    if (isReopening(current, next)) {
+      patch.cancelledAt = null;
+      const items = await tx.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+      for (const it of items) {
+        if (it.variantId) {
+          const [variant] = await tx
+            .update(productVariants)
+            .set({ stock: sql`${productVariants.stock} - ${it.quantity}` })
+            .where(
+              and(
+                eq(productVariants.id, it.variantId),
+                sql`${productVariants.stock} >= ${it.quantity}`
+              )
+            )
+            .returning();
+          if (!variant) throw new Error('Estoque insuficiente');
         }
       }
     }

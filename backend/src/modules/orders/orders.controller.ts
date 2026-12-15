@@ -173,6 +173,8 @@ export const updateOrderStatus = async (req: Request, res: Response) => {
     if (message.includes('Transição inválida')) return res.status(400).json({ error: message });
     if (message.includes('Status inválido'))
       return res.status(400).json({ error: 'Status inválido' });
+    if (message.includes('Estoque insuficiente'))
+      return res.status(409).json({ error: 'Estoque insuficiente para reabrir o pedido' });
     res.status(500).json({ error: 'Falha ao atualizar status do pedido' });
   }
 };
@@ -197,6 +199,8 @@ export const confirmPayment = async (req: Request, res: Response) => {
     const message = error instanceof Error ? error.message : 'Erro desconhecido';
     if (message.includes('Transição inválida'))
       return res.status(400).json({ error: 'O pedido não está aguardando pagamento' });
+    if (message.includes('Estoque insuficiente'))
+      return res.status(409).json({ error: 'Estoque insuficiente para reabrir o pedido' });
     res.status(500).json({ error: 'Falha ao confirmar pagamento' });
   }
 };
