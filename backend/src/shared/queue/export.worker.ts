@@ -96,7 +96,9 @@ export const startExportWorker = () => {
     {
       connection: redis,
       autorun: true,
-      drainDelay: 60_000, // ⏱️ 60 segundos entre polls quando a fila está vazia
+      drainDelay: 60, // ⏱️ segundos (unidade do BullMQ) de bloqueio quando a fila está vazia;
+      // antes estava 60_000 (= ~16h), o que no Upstash deixava o job preso em "waiting"
+      // após uma queda de conexão, pois anulava o re-poll que o BullMQ usa p/ se recuperar.
       stalledInterval: 300_000, // ⏱️ 5 minutos entre verificações de jobs travados
       // lockDuration: 60_000,   // (opcional) renovação de lock menos frequente
       // maxStalledCount: 1,     // (opcional) reduz tentativas de recuperação
