@@ -21,6 +21,19 @@ type ExportFormat = "csv" | "pdf" | "xlsx";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
+// Formata uma data no fuso local como YYYY-MM-DD (valor de <input type="date">).
+const toInputDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+
+const defaultEndDate = () => toInputDate(new Date());
+const defaultStartDate = () => {
+  const d = new Date();
+  d.setDate(d.getDate() - 30);
+  return toInputDate(d);
+};
+
 async function downloadFile(link: string, format: string) {
   // Links S3 são absolutos e públicos; links locais exigem o Bearer token.
   if (link.startsWith("http")) {
@@ -46,8 +59,8 @@ export default function ExportButton({ status }: { status?: OrderStatus }) {
   const [triggerStatus] = useLazyGetExportStatusQuery();
   const [exportId, setExportId] = useState<number | null>(null);
   const [format, setFormat] = useState<ExportFormat>("csv");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState(defaultStartDate);
+  const [endDate, setEndDate] = useState(defaultEndDate);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const errorCountRef = useRef(0);
 
@@ -121,9 +134,9 @@ export default function ExportButton({ status }: { status?: OrderStatus }) {
   const disabled = isRequesting || exportId != null;
 
   return (
-    <div className="flex flex-wrap items-end gap-2">
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="export-start" className="text-xs text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-1.5">
+        <Label htmlFor="export-start" className="text-sm text-muted-foreground">
           De
         </Label>
         <Input
@@ -133,11 +146,11 @@ export default function ExportButton({ status }: { status?: OrderStatus }) {
           max={endDate || undefined}
           onChange={(e) => setStartDate(e.target.value)}
           disabled={disabled}
-          className="h-9 w-40"
+          className="h-9 w-36"
         />
       </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor="export-end" className="text-xs text-muted-foreground">
+      <div className="flex items-center gap-1.5">
+        <Label htmlFor="export-end" className="text-sm text-muted-foreground">
           Até
         </Label>
         <Input
@@ -147,7 +160,7 @@ export default function ExportButton({ status }: { status?: OrderStatus }) {
           min={startDate || undefined}
           onChange={(e) => setEndDate(e.target.value)}
           disabled={disabled}
-          className="h-9 w-40"
+          className="h-9 w-36"
         />
       </div>
       <Select
