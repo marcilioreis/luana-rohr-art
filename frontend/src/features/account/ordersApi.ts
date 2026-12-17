@@ -90,7 +90,14 @@ export const ordersApi = api.injectEndpoints({
     // ---- Exportação (BullMQ) ----
     requestExport: builder.mutation<
       { exportId: number; status: string },
-      { format: "csv" | "xlsx" | "pdf"; filters?: { status?: OrderStatus } }
+      {
+        format: "csv" | "xlsx" | "pdf";
+        filters?: {
+          status?: OrderStatus;
+          startDate?: string;
+          endDate?: string;
+        };
+      }
     >({
       query: (body) => ({ url: "/orders/exports", method: "POST", body }),
     }),

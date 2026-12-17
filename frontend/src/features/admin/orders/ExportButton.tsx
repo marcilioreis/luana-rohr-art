@@ -6,6 +6,8 @@ import {
 } from "../../account/ordersApi";
 import type { OrderStatus } from "../../account/orders.types";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -44,6 +46,8 @@ export default function ExportButton({ status }: { status?: OrderStatus }) {
   const [triggerStatus] = useLazyGetExportStatusQuery();
   const [exportId, setExportId] = useState<number | null>(null);
   const [format, setFormat] = useState<ExportFormat>("csv");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const errorCountRef = useRef(0);
 
@@ -86,10 +90,25 @@ export default function ExportButton({ status }: { status?: OrderStatus }) {
   );
 
   const handleExport = async () => {
+    if (startDate && endDate && startDate > endDate) {
+      toast.error('A data "de" não pode ser posterior à data "até".');
+      return;
+    }
     try {
+      // <input type="date"> dá YYYY-MM-DD; enviamos o dia inteiro no fuso local
+      // convertido para ISO (o backend exige datetime completo e filtra por createdAt).
+      const filters = {
+        ...(status ? { status } : {}),
+        ...(startDate
+          ? { startDate: new Date(`${startDate}T00:00:00`).toISOString() }
+          : {}),
+        ...(endDate
+          ? { endDate: new Date(`${endDate}T23:59:59.999`).toISOString() }
+          : {}),
+      };
       const result = await requestExport({
         format,
-        filters: status ? { status } : undefined,
+        filters: Object.keys(filters).length ? filters : undefined,
       }).unwrap();
       setExportId(result.exportId);
       startPolling(result.exportId);
@@ -99,12 +118,42 @@ export default function ExportButton({ status }: { status?: OrderStatus }) {
     }
   };
 
+  const disabled = isRequesting || exportId != null;
+
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="export-start" className="text-xs text-muted-foreground">
+          De
+        </Label>
+        <Input
+          id="export-start"
+          type="date"
+          value={startDate}
+          max={endDate || undefined}
+          onChange={(e) => setStartDate(e.target.value)}
+          disabled={disabled}
+          className="h-9 w-40"
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="export-end" className="text-xs text-muted-foreground">
+          Até
+        </Label>
+        <Input
+          id="export-end"
+          type="date"
+          value={endDate}
+          min={startDate || undefined}
+          onChange={(e) => setEndDate(e.target.value)}
+          disabled={disabled}
+          className="h-9 w-40"
+        />
+      </div>
       <Select
         value={format}
         onValueChange={(v) => setFormat(v as ExportFormat)}
-        disabled={isRequesting || exportId != null}
+        disabled={disabled}
       >
         <SelectTrigger className="h-9 w-28">
           <SelectValue placeholder="Formato" />
@@ -115,11 +164,7 @@ export default function ExportButton({ status }: { status?: OrderStatus }) {
           <SelectItem value="xlsx">Excel</SelectItem>
         </SelectContent>
       </Select>
-      <Button
-        onClick={handleExport}
-        disabled={isRequesting || exportId != null}
-        size="sm"
-      >
+      <Button onClick={handleExport} disabled={disabled} size="sm">
         <Download className="mr-2 h-4 w-4" />
         {exportId != null
           ? "Processando..."
