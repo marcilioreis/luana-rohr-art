@@ -47,8 +47,30 @@ const PACKAGE_DIMS = {
   lengthCm: PKG_LENGTH_CM,
 };
 
+// Host (sem credenciais) para logs de diagnóstico.
+const HOST = (() => {
+  try {
+    return new URL(BASE_URL).host;
+  } catch {
+    return BASE_URL;
+  }
+})();
+
 // A integração só dispara se houver token E CEP de origem válido.
 export const isMelhorEnvioConfigured = (): boolean => Boolean(TOKEN) && ORIGIN_CEP.length === 8;
+
+// Log único no boot: deixa explícito em QUAL ambiente a integração vai operar.
+// Essencial para diagnosticar "por que caiu no fallback?" em produção (ex.: base
+// ainda apontando p/ sandbox, ou token/origem/contato ausentes). Não loga o token.
+console.info(
+  `🚚 [MelhorEnvio] base=${HOST} token=${TOKEN ? 'sim' : 'NÃO'} origem=${ORIGIN_CEP || 'NÃO'} contato=${CONTACT_EMAIL ? 'sim' : 'NÃO'}`
+);
+// Em produção, apontar para o sandbox (default) quase sempre é engano de config.
+if (process.env.NODE_ENV === 'production' && HOST.includes('sandbox')) {
+  console.warn(
+    '⚠️ [MelhorEnvio] NODE_ENV=production mas base é o SANDBOX. Defina MELHOR_ENVIO_BASE_URL=https://melhorenvio.com.br (e use um token de PRODUÇÃO).'
+  );
+}
 
 async function fetchQuote(
   destCep: string,
@@ -78,12 +100,17 @@ async function fetchQuote(
       body: JSON.stringify(body),
     });
     if (!res.ok) {
-      console.warn(`Melhor Envio ${res.status} para CEP ${destCep}`);
+      // Loga o corpo (truncado) — em produção a Melhor Envio devolve a causa
+      // real aqui (token inválido, escopo faltando, origem não cadastrada...).
+      const bodyText = await res.text().catch(() => '');
+      console.warn(
+        `Melhor Envio ${res.status} em ${HOST} para CEP ${destCep}: ${bodyText.slice(0, 300)}`
+      );
       return null;
     }
     return pickCheapest(await res.json());
   } catch (err) {
-    console.warn(`Melhor Envio falhou para CEP ${destCep}:`, (err as Error).message);
+    console.warn(`Melhor Envio falhou em ${HOST} para CEP ${destCep}:`, (err as Error).message);
     return null;
   } finally {
     clearTimeout(timer);
