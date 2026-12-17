@@ -1,6 +1,6 @@
 // src/modules/orders/orders.service.ts
 import { randomBytes } from 'crypto';
-import { eq, and, desc, sql, inArray } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray, gte, lte } from 'drizzle-orm';
 import { db } from '../../shared/db/index.js';
 import { orders, orderItems, ORDER_STATUSES } from '../../shared/db/schema/orders.js';
 import type { OrderStatus, DeliveryMethod } from '../../shared/db/schema/orders.js';
@@ -312,8 +312,11 @@ export const getExportData = async (filters: {
 }) => {
   const conditions = [];
   if (filters.status) conditions.push(eq(orders.status, filters.status));
-  if (filters.startDate) conditions.push(sql`${orders.createdAt} >= ${filters.startDate}`);
-  if (filters.endDate) conditions.push(sql`${orders.createdAt} <= ${filters.endDate}`);
+  // Use gte/lte (não sql`...${date}`) para que o Drizzle serialize o Date via o
+  // tipo da coluna; interpolar um Date cru num template sql o envia sem tipo e o
+  // driver postgres-js quebra no bind (ERR_INVALID_ARG_TYPE: Received instance of Date).
+  if (filters.startDate) conditions.push(gte(orders.createdAt, filters.startDate));
+  if (filters.endDate) conditions.push(lte(orders.createdAt, filters.endDate));
 
   const rows = await db
     .select()
